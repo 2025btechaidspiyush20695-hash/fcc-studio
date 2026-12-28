@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # FCC Studio v2 — Standalone AI Hub, Gateway & Media Studio
 
 An all-in-one, Antigravity-style dark AI studio and universal multi-provider gateway. **No external Free Claude Code installation required** — clone, run, paste any free API key, and go!
@@ -32,3 +33,7 @@ claude
 ## Security
 
 Your API keys and chat history are stored locally in `data/config.json` and `data/conversations.json`, both excluded by `.gitignore`. Never commit `data/config.json` to a public repository.
+=======
+# fcc-studio
+argstyrutugdg
+>>>>>>> a17e10f9ee8ba59aa68dee499806be81e823cbff
