@@ -1,2 +1,0 @@
-# fcc-studio
-argstyrutugdg
