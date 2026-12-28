@@ -1,0 +1,27 @@
+{
+  "id": "job_1798460010_7cb52",
+  "prompt": "ek realstic video banao jisme ek banda chal raha road pr",
+  "mode": "anime",
+  "targetDuration": 90,
+  "language": "hi",
+  "status": "failed",
+  "stage": "Failed: [Errno 22] Invalid argument",
+  "percent": 45,
+  "startedAt": 1798460010518,
+  "finishedAt": null,
+  "renderTimeSec": 0.0,
+  "estimatedCostUSD": 0.0,
+  "retries": 0,
+  "outputUrl": "",
+  "subtitleUrl": "",
+  "qc": null,
+  "continuity": null,
+  "logs": [
+    "[17:43:30] Job created (anime, 90s, hi)",
+    "[17:43:30] Planning 90s film in Anime Mode",
+    "[17:44:46] Loaded 2 persistent characters",
+    "[17:44:46] Continuity fixes applied: 5",
+    "[17:44:46] Rendering 12 scenes, voices, SFX & music...",
+    "[17:49:52] [Errno 22] Invalid argument"
+  ]
+}

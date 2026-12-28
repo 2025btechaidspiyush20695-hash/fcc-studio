@@ -1,0 +1,24 @@
+{
+  "slug": "free-claude-code",
+  "name": "Free Claude Code",
+  "icon": "📦",
+  "builtin": false,
+  "enabled": true,
+  "source_url": "https://github.com/Alishahryar1/free-claude-code",
+  "description": "Imported from GitHub repository free-claude-code",
+  "triggers": [
+    "free-claude-code",
+    "github",
+    "skill"
+  ],
+  "system_prompt": "Follow the workflow and guidance from free-claude-code:\n<div align=\"center\">\n\n<h1>\n  <picture>\n    <source media=\"(prefers-color-scheme: light)\" srcset=\"assets/free-claude-code-wordmark-light.svg\">\n    <img src=\"assets/free-claude-code-wordmark-dark.svg\" alt=\"Free Claude Code\" width=\"610\">\n  </picture>\n</h1>\n\n[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-2e7d32.svg?style=for-the-badge)](https://github.com/Alishahryar1/free-claude-code/blob/main/LICENSE)\n[![Python 3.14](https://img.shields.io/badge/python-3.14-3776ab.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/downloads/)\n[![Package Manager: uv](a",
+  "steps": [
+    "Read user request",
+    "Apply free-claude-code workflow",
+    "Deliver clean output"
+  ],
+  "examples": [
+    "Use free-claude-code skill on my task"
+  ],
+  "createdAt": 1798447042480
+}

@@ -1,0 +1,70 @@
+{
+  "id": "job_1798450260_c3d85",
+  "prompt": "A young man Rahul enters a mysterious village at sunset, meets an elderly stranger who warns him about an abandoned house, and hears a scary sound.",
+  "mode": "cinematic",
+  "targetDuration": 30,
+  "language": "hi",
+  "status": "completed",
+  "stage": "Complete — QC verified!",
+  "percent": 100,
+  "startedAt": 1798450260649,
+  "finishedAt": 1798450662228,
+  "renderTimeSec": 401.58,
+  "estimatedCostUSD": 0.0,
+  "retries": 0,
+  "outputUrl": "/outputs/job_1798450260_c3d85.mp4",
+  "subtitleUrl": "/outputs/job_1798450260_c3d85.srt",
+  "qc": {
+    "file": "job_1798450260_c3d85_raw.mp4",
+    "exists": true,
+    "sizeBytes": 21376337,
+    "targetDuration": 30.0,
+    "actualDuration": 121.18,
+    "hasVideo": true,
+    "hasAudio": true,
+    "resolution": "720x1280",
+    "fps": 24.0,
+    "scenes": 10,
+    "characters": [
+      "Rahul",
+      "Elderly Stranger"
+    ],
+    "environments": [
+      "village_sunset",
+      "village_market",
+      "abandoned_house"
+    ],
+    "durationOk": true,
+    "passed": true,
+    "issues": []
+  },
+  "continuity": {
+    "ok": true,
+    "scenesChecked": 10,
+    "warnings": [],
+    "autoFixes": []
+  },
+  "logs": [
+    "[15:01:00] Job created (cinematic, 30s, hi)",
+    "[15:01:00] Planning 30s film in Cinematic Mode",
+    "[15:01:48] Loaded 2 persistent characters",
+    "[15:01:48] Continuity fixes applied: 0",
+    "[15:01:48] Rendering 10 scenes, voices, SFX & music...",
+    "[15:06:30] Auto-Editor mastering (color grade, loudnorm & SRT)...",
+    "[15:07:42] Finished in 401.58s · Score 98.0/100 (A)"
+  ],
+  "evaluation": {
+    "overallScore": 98.0,
+    "grade": "A",
+    "passed": true,
+    "breakdown": {
+      "visual_consistency": 92,
+      "environment_variety": 100,
+      "camera_cinematography": 100,
+      "audio_sync": 96,
+      "duration_accuracy": 100,
+      "narrative_continuity": 100
+    },
+    "issues": []
+  }
+}

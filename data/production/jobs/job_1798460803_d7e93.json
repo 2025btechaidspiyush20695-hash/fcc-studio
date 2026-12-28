@@ -1,0 +1,94 @@
+{
+  "id": "job_1798460803_d7e93",
+  "prompt": "ek realstic video banao jisme ek banda chal raha road pr",
+  "mode": "anime",
+  "targetDuration": 90,
+  "language": "hi",
+  "status": "completed",
+  "stage": "Complete — QC verified!",
+  "percent": 100,
+  "startedAt": 1798460803154,
+  "finishedAt": 1798461149754,
+  "renderTimeSec": 346.6,
+  "estimatedCostUSD": 0.0,
+  "retries": 0,
+  "outputUrl": "/outputs/job_1798460803_d7e93.mp4",
+  "subtitleUrl": "/outputs/job_1798460803_d7e93.srt",
+  "qc": {
+    "file": "job_1798460803_d7e93_raw.mp4",
+    "exists": true,
+    "sizeBytes": 18886364,
+    "targetDuration": 90.0,
+    "actualDuration": 90.22,
+    "hasVideo": true,
+    "hasAudio": true,
+    "resolution": "720x1280",
+    "fps": 24.0,
+    "scenes": 11,
+    "characters": [
+      "Aarav",
+      "Maya"
+    ],
+    "environments": [
+      "village_sunset",
+      "village_market",
+      "abandoned_house"
+    ],
+    "durationOk": true,
+    "cleanExport": true,
+    "passed": true,
+    "issues": [],
+    "motion": {
+      "measured": true,
+      "samples": 120,
+      "meanDelta": 5.956,
+      "maxDelta": 63.268,
+      "frozenRatio": 0.0,
+      "hasRealMotion": true
+    },
+    "lipSyncMode": "audio_rms_envelope"
+  },
+  "continuity": {
+    "ok": true,
+    "scenesChecked": 12,
+    "warnings": [
+      "Scene 6: Time jumped backward (night -> dusk)",
+      "Scene 7: Time jumped backward (night -> dusk)",
+      "Scene 9: Time jumped backward (night -> dusk)",
+      "Scene 10: Time jumped backward (night -> dusk)",
+      "Scene 12: Time jumped backward (night -> dusk)"
+    ],
+    "autoFixes": [
+      "Scene 6: Normalized time_of_day to 'night' for continuity",
+      "Scene 7: Normalized time_of_day to 'night' for continuity",
+      "Scene 9: Normalized time_of_day to 'night' for continuity",
+      "Scene 10: Normalized time_of_day to 'night' for continuity",
+      "Scene 12: Normalized time_of_day to 'night' for continuity"
+    ]
+  },
+  "logs": [
+    "[17:56:43] Job created (anime, 90s, hi)",
+    "[17:56:43] Planning 90s film in Anime Mode",
+    "[17:57:37] Loaded 2 persistent characters",
+    "[17:57:37] Continuity fixes applied: 5",
+    "[17:57:37] Rendering 12 scenes, voices, SFX & music...",
+    "[18:02:12] Auto-Editor mastering (color grade, loudnorm & captions)...",
+    "[18:02:29] Finished in 346.6s · Score 95.4/100 (A)"
+  ],
+  "assSubtitleUrl": "/outputs/job_1798460803_d7e93.ass",
+  "evaluation": {
+    "overallScore": 95.4,
+    "grade": "A",
+    "passed": true,
+    "breakdown": {
+      "visual_consistency": 92,
+      "motion_quality": 100,
+      "environment_variety": 100,
+      "camera_cinematography": 100,
+      "audio_sync": 96,
+      "duration_accuracy": 100,
+      "narrative_continuity": 80
+    },
+    "issues": []
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "id": "c1",
+  "slug": "aarav",
+  "name": "Aarav",
+  "role": "protagonist",
+  "age": "young",
+  "gender": "male",
+  "personality": "curious, expressive",
+  "voice": "",
+  "appearance": {
+    "hair": "#1b2030",
+    "outfit": "#2563eb",
+    "pants": "#1e293b",
+    "skin": "#e8be9e",
+    "eyes": "#38bdf8"
+  },
+  "hair": "#1b2030",
+  "outfit": "#2563eb",
+  "pants": "#1e293b",
+  "skin": "#e8be9e",
+  "eyes": "#38bdf8",
+  "animation_profile": "expressive_natural",
+  "emotional_behavior": "reactive",
+  "reference_image": "",
+  "updatedAt": 1798460086620
+}

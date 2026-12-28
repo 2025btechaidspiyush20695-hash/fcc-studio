@@ -1,0 +1,26 @@
+{
+  "id": "c2",
+  "slug": "elderly-stranger",
+  "name": "Elderly Stranger",
+  "role": "elderly villager",
+  "age": "elder",
+  "gender": "male",
+  "personality": "curious, expressive",
+  "voice": "",
+  "appearance": {
+    "hair": "#d4d8e2",
+    "outfit": "#6b4f3a",
+    "pants": "#3b2f2f",
+    "skin": "#d6ab8b",
+    "eyes": "#a8a29e"
+  },
+  "hair": "#d4d8e2",
+  "outfit": "#6b4f3a",
+  "pants": "#3b2f2f",
+  "skin": "#d6ab8b",
+  "eyes": "#a8a29e",
+  "animation_profile": "expressive_natural",
+  "emotional_behavior": "reactive",
+  "reference_image": "",
+  "updatedAt": 1798450308346
+}

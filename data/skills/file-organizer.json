@@ -1,0 +1,24 @@
+{
+  "slug": "file-organizer",
+  "name": "Smart File Organizer",
+  "icon": "📂",
+  "builtin": true,
+  "enabled": false,
+  "description": "Plans how to cleanly sort messy Downloads or Desktop folders by file type, project, or date before moving anything.",
+  "triggers": [
+    "organize",
+    "sort",
+    "clean",
+    "downloads",
+    "desktop"
+  ],
+  "system_prompt": "Always inspect files first and propose a clear folder structure before moving or renaming anything.",
+  "steps": [
+    "List files in target folder",
+    "Group by Images, Videos, Docs, Code, Installers",
+    "Present clean plan before acting"
+  ],
+  "examples": [
+    "Mere Downloads folder ko sort karne ka plan banao"
+  ]
+}

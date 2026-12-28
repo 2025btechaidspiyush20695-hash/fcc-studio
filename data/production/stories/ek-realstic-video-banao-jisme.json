@@ -1,0 +1,62 @@
+{
+  "storyId": "ek-realstic-video-banao-jisme",
+  "title": "Ek Realstic Video Banao Jisme",
+  "summary": "ek realstic video banao jisme ek banda chal raha road pr",
+  "characters": [
+    {
+      "id": "c1",
+      "slug": "aarav",
+      "name": "Aarav",
+      "role": "protagonist",
+      "age": "young",
+      "gender": "male",
+      "personality": "curious, expressive",
+      "voice": "",
+      "appearance": {
+        "hair": "#1b2030",
+        "outfit": "#2563eb",
+        "pants": "#1e293b",
+        "skin": "#e8be9e",
+        "eyes": "#38bdf8"
+      },
+      "hair": "#1b2030",
+      "outfit": "#2563eb",
+      "pants": "#1e293b",
+      "skin": "#e8be9e",
+      "eyes": "#38bdf8",
+      "animation_profile": "expressive_natural",
+      "emotional_behavior": "reactive",
+      "reference_image": "",
+      "updatedAt": 1798460086620
+    },
+    {
+      "id": "c2",
+      "slug": "maya",
+      "name": "Maya",
+      "role": "companion",
+      "age": "young",
+      "gender": "female",
+      "personality": "curious, expressive",
+      "voice": "",
+      "appearance": {
+        "hair": "#3f1d38",
+        "outfit": "#9333ea",
+        "pants": "#1f2937",
+        "skin": "#f0c8ac",
+        "eyes": "#f472b6"
+      },
+      "hair": "#3f1d38",
+      "outfit": "#9333ea",
+      "pants": "#1f2937",
+      "skin": "#f0c8ac",
+      "eyes": "#f472b6",
+      "animation_profile": "expressive_natural",
+      "emotional_behavior": "reactive",
+      "reference_image": "",
+      "updatedAt": 1798460086623
+    }
+  ],
+  "music_mood": "dramatic",
+  "lastSceneCount": 12,
+  "updatedAt": 1798460857086
+}

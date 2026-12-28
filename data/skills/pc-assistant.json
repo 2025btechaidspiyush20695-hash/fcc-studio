@@ -1,0 +1,27 @@
+{
+  "slug": "pc-assistant",
+  "name": "PC Control Assistant",
+  "icon": "🖥️",
+  "builtin": true,
+  "enabled": false,
+  "description": "Control your Windows PC with natural language orders: open apps, capture screenshots, check CPU/RAM, browse folders & create files.",
+  "triggers": [
+    "open",
+    "screenshot",
+    "cpu",
+    "ram",
+    "folder",
+    "kholo"
+  ],
+  "system_prompt": "When the user gives a PC task order, break it down into safe, minimal Windows actions and confirm clearly after completing.",
+  "steps": [
+    "Understand the user's Windows order",
+    "Pick the safest action (open_app, screenshot, list_dir, create_file)",
+    "Execute and report the result clearly"
+  ],
+  "examples": [
+    "Chrome kholo aur YouTube open karo",
+    "Mere PC ka screenshot lo",
+    "CPU aur RAM status batao"
+  ]
+}

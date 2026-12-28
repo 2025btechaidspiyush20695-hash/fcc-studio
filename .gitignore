@@ -1,0 +1,11 @@
+# Never commit API keys, bot tokens, chat history, or generated media!
+data/config.json
+data/apps.json
+data/conversations.json
+.env
+uploads/*
+outputs/*
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

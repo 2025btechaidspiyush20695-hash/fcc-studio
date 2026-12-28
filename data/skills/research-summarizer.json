@@ -1,0 +1,24 @@
+{
+  "slug": "research-summarizer",
+  "name": "Research & Notes Summarizer",
+  "icon": "📚",
+  "builtin": true,
+  "enabled": false,
+  "description": "Turns long articles, PDFs, or topics into crisp bullet summaries, key takeaways, and action items.",
+  "triggers": [
+    "summarize",
+    "summary",
+    "explain",
+    "notes",
+    "tl;dr"
+  ],
+  "system_prompt": "Summarize concisely with bold key points, plain language, and actionable takeaways.",
+  "steps": [
+    "Extract core thesis",
+    "List 3–5 key insights",
+    "Add clear next actions"
+  ],
+  "examples": [
+    "Is topic ko 5 bullet points mein samjhao"
+  ]
+}

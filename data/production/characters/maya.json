@@ -1,0 +1,26 @@
+{
+  "id": "c2",
+  "slug": "maya",
+  "name": "Maya",
+  "role": "companion",
+  "age": "young",
+  "gender": "female",
+  "personality": "curious, expressive",
+  "voice": "",
+  "appearance": {
+    "hair": "#3f1d38",
+    "outfit": "#9333ea",
+    "pants": "#1f2937",
+    "skin": "#f0c8ac",
+    "eyes": "#f472b6"
+  },
+  "hair": "#3f1d38",
+  "outfit": "#9333ea",
+  "pants": "#1f2937",
+  "skin": "#f0c8ac",
+  "eyes": "#f472b6",
+  "animation_profile": "expressive_natural",
+  "emotional_behavior": "reactive",
+  "reference_image": "",
+  "updatedAt": 1798460086623
+}

@@ -1,0 +1,73 @@
+{
+  "id": "job_1798455355_31200",
+  "prompt": "# ROBLOX TOWN – VIRAL AURA STORY SCRIPT WRITING PROMPT\n\nAct as a professional viral YouTube Shorts storyteller, Roblox roleplay scriptwriter, and cinematic director.\n\nCreate an extremely engaging **Roblox Town Story** inspired by viral Roblox storytelling vide",
+  "mode": "cinematic",
+  "targetDuration": 90,
+  "language": "hi",
+  "status": "completed",
+  "stage": "Complete — QC verified!",
+  "percent": 100,
+  "startedAt": 1798455355577,
+  "finishedAt": 1798455665459,
+  "renderTimeSec": 309.88,
+  "estimatedCostUSD": 0.0,
+  "retries": 0,
+  "outputUrl": "/outputs/job_1798455355_31200.mp4",
+  "subtitleUrl": "/outputs/job_1798455355_31200.srt",
+  "qc": {
+    "file": "job_1798455355_31200_raw.mp4",
+    "exists": true,
+    "sizeBytes": 17513739,
+    "targetDuration": 90.0,
+    "actualDuration": 90.0,
+    "hasVideo": true,
+    "hasAudio": true,
+    "resolution": "720x1280",
+    "fps": 24.0,
+    "scenes": 8,
+    "characters": [
+      "Rahul",
+      "Elderly Stranger"
+    ],
+    "environments": [
+      "village_sunset",
+      "village_market",
+      "abandoned_house"
+    ],
+    "durationOk": true,
+    "cleanExport": true,
+    "passed": true,
+    "issues": [],
+    "lipSyncMode": "audio_rms_envelope"
+  },
+  "continuity": {
+    "ok": true,
+    "scenesChecked": 10,
+    "warnings": [],
+    "autoFixes": []
+  },
+  "logs": [
+    "[16:25:55] Job created (cinematic, 90s, hi)",
+    "[16:25:55] Planning 90s film in Cinematic Mode",
+    "[16:26:38] Loaded 2 persistent characters",
+    "[16:26:38] Continuity fixes applied: 0",
+    "[16:26:38] Rendering 10 scenes, voices, SFX & music...",
+    "[16:30:15] Auto-Editor mastering (color grade, loudnorm & captions)...",
+    "[16:31:05] Finished in 309.88s · Score 98.0/100 (A)"
+  ],
+  "assSubtitleUrl": "/outputs/job_1798455355_31200.ass",
+  "evaluation": {
+    "overallScore": 98.0,
+    "grade": "A",
+    "passed": true,
+    "breakdown": {
+      "visual_consistency": 92,
+      "environment_variety": 100,
+      "camera_cinematography": 100,
+      "audio_sync": 96,
+      "duration_accuracy": 100,
+      "narrative_continuity": 100
+    },
+    "issues": []
+  }
+}

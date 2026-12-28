@@ -1,0 +1,86 @@
+{
+  "id": "job_1798459376_dfc73",
+  "prompt": "# TITLE: THE LAST PLAYER – A ROBLOX CINEMATIC STORY\n\n## STORY CONCEPT\nCreate a cinematic Roblox animated adventure story about a boy named Alex who discovers that his entire Roblox city is slowly disappearing.\n\n## VISUAL STYLE\n- High-quality Roblox 3D animatio",
+  "mode": "cinematic",
+  "targetDuration": 30,
+  "language": "hi",
+  "status": "completed_with_warnings",
+  "stage": "Complete — QC verified!",
+  "percent": 100,
+  "startedAt": 1798459376778,
+  "finishedAt": 1798459627655,
+  "renderTimeSec": 250.88,
+  "estimatedCostUSD": 0.0,
+  "retries": 0,
+  "outputUrl": "/outputs/job_1798459376_dfc73.mp4",
+  "subtitleUrl": "/outputs/job_1798459376_dfc73.srt",
+  "qc": {
+    "file": "job_1798459376_dfc73_raw.mp4",
+    "exists": true,
+    "sizeBytes": 20665795,
+    "targetDuration": 30.0,
+    "actualDuration": 38.13,
+    "hasVideo": true,
+    "hasAudio": true,
+    "resolution": "720x1280",
+    "fps": 24.0,
+    "scenes": 3,
+    "characters": [
+      "Rahul",
+      "Elderly Stranger"
+    ],
+    "environments": [
+      "village_sunset",
+      "abandoned_house"
+    ],
+    "durationOk": false,
+    "cleanExport": true,
+    "passed": false,
+    "issues": [
+      "Duration overshoot: got 38.13s vs target 30.0s"
+    ],
+    "motion": {
+      "measured": true,
+      "samples": 120,
+      "meanDelta": 7.435,
+      "maxDelta": 47.375,
+      "frozenRatio": 0.0,
+      "hasRealMotion": true
+    },
+    "lipSyncMode": "audio_rms_envelope",
+    "parallaxEngine": true
+  },
+  "continuity": {
+    "ok": true,
+    "scenesChecked": 10,
+    "warnings": [],
+    "autoFixes": []
+  },
+  "logs": [
+    "[17:32:56] Job created (cinematic, 30s, hi)",
+    "[17:32:56] Planning 30s film in Cinematic Mode",
+    "[17:33:54] Loaded 2 persistent characters",
+    "[17:33:54] Continuity fixes applied: 0",
+    "[17:33:54] Rendering 10 scenes, voices, SFX & music...",
+    "[17:36:42] Auto-Editor mastering (color grade, loudnorm & captions)...",
+    "[17:37:07] Finished in 250.88s · Score 88.4/100 (A)"
+  ],
+  "assSubtitleUrl": "/outputs/job_1798459376_dfc73.ass",
+  "evaluation": {
+    "overallScore": 88.4,
+    "grade": "A",
+    "passed": false,
+    "breakdown": {
+      "visual_consistency": 92,
+      "motion_quality": 100,
+      "environment_variety": 86,
+      "camera_cinematography": 100,
+      "audio_sync": 96,
+      "duration_accuracy": 45,
+      "narrative_continuity": 100
+    },
+    "issues": [
+      "Duration overshoot: got 38.13s vs target 30.0s"
+    ]
+  }
+}
