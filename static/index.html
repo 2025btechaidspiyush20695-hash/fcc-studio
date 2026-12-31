@@ -7,7 +7,7 @@
   <title>FCC Studio — Standalone AI Hub, Photo & Video</title>
   <link rel="stylesheet" href="/tokens.css?v=1" />
   <link rel="stylesheet" href="/motion.css?v=1" />
-  <link rel="stylesheet" href="/style.css?v=10" />
+  <link rel="stylesheet" href="/style.css?v=13" />
 </head>
 <body>
   <!-- Phase 1 Foundation: Living background layers (single canvas + mesh + static film grain + route bar) -->
@@ -112,7 +112,18 @@
       </div>
 
       <!-- 1. Chat Stream View -->
-      <section class="chat-stream" id="chatStream"></section>
+      <section class="chat-stream" id="chatStream" aria-live="polite"></section>
+
+      <!-- Conversation Dot Minimap + Hover Summary Card -->
+      <nav class="msg-minimap hidden" id="msgMinimap" aria-label="Conversation timeline"></nav>
+      <div class="minimap-preview hidden" id="minimapPreview" role="tooltip" aria-hidden="true">
+        <div class="minimap-preview-title" id="minimapPreviewTitle"></div>
+        <div class="minimap-preview-summary" id="minimapPreviewSummary"></div>
+        <div class="minimap-preview-meta">
+          <span class="minimap-preview-count" id="minimapPreviewCount"></span>
+          <span class="minimap-preview-time" id="minimapPreviewTime"></span>
+        </div>
+      </div>
 
       <!-- 1b. Cinematic Video Studio View -->
       <section class="panel-view hidden" id="studioView">
@@ -453,8 +464,9 @@ claude</pre>
                   <path d="M18.2 3.2L19.1 5.9L21.8 6.8L19.1 7.7L18.2 10.4L17.3 7.7L14.6 6.8L17.3 5.9Z" fill="#111"/>
                 </svg>
               </button>
-              <button class="send-btn hidden" id="sendBtn" title="Send">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              <button class="send-btn hidden" id="sendBtn" type="button" title="Send" aria-label="Send message">
+                <svg class="icon-send" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                <svg class="icon-stop" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" rx="2.4" fill="currentColor"/></svg>
               </button>
             </div>
           </div>
@@ -540,6 +552,6 @@ claude</pre>
   <script src="/fx/text-effects.js?v=1"></script>
   <script src="/fx/flip.js?v=1"></script>
   <script src="/fx/index.js?v=1"></script>
-  <script src="/app.js?v=14"></script>
+  <script src="/app.js?v=17"></script>
 </body>
 </html>
