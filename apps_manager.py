@@ -255,13 +255,24 @@ def test_app(apps_file: Path, app_id: str) -> dict[str, Any]:
     return {"ok": False, "summary": "Unsupported test"}
 
 
+def find_blender_exe(apps_file: Path) -> str | None:
+    return _find_blender_exe(apps_file)
+
+
 def get_enabled_apps_prompt(apps_file: Path) -> str:
     state = load_apps(apps_file)
     enabled = []
+    blender_exe = _find_blender_exe(apps_file)
     for meta in APPS_CATALOG:
         st = state.get(meta["id"], {})
         if st.get("enabled"):
-            enabled.append(f"- {meta['name']} (id: {meta['id']}, type: {meta['category']})")
+            extra = ""
+            if meta["id"] == "blender":
+                if blender_exe:
+                    extra = f" | executable: {blender_exe} | CAN BE SCRIPTED DIRECTLY with run_blender_script (bpy Python)!"
+                else:
+                    extra = " | executable: NOT FOUND on disk"
+            enabled.append(f"- {meta['name']} (id: {meta['id']}, type: {meta['category']}{extra})")
     if not enabled:
         return "Connected apps: none currently enabled."
     return "Connected apps available to use:\n" + "\n".join(enabled)

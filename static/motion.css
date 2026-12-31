@@ -1,0 +1,401 @@
+/* ==========================================================================
+   FCC Studio v2 — Motion System & FX Utilities (Phase 1 Foundation)
+   Performance rule: animate ONLY transform & opacity (sparse clip-path/filter).
+   Every effect scales automatically with --motion-scale (1 / 0.4 / 0).
+   ========================================================================== */
+
+/* --- Animated Gradient Angle Property (for subtle mesh drift) --- */
+@property --mesh-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+/* --- Background & Film Grain Layers (mounted once in index.html) --- */
+.fx-bg-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--surface-0);
+}
+
+.fx-mesh {
+  position: absolute;
+  inset: -12%;
+  opacity: calc(var(--ambient-intensity) * 1);
+  transition: opacity 640ms var(--ease-standard), background 800ms var(--ease-standard);
+  transform: translate3d(calc(var(--nx) * -10px), calc(var(--ny) * -8px), 0);
+  will-change: transform, opacity;
+}
+
+.fx-mesh::before,
+.fx-mesh::after {
+  content: "";
+  position: absolute;
+  inset: -10%;
+  border-radius: 50%;
+  background:
+    radial-gradient(45% 42% at 24% 26%, var(--mesh-a), transparent 70%),
+    radial-gradient(42% 40% at 78% 72%, var(--mesh-b), transparent 70%),
+    radial-gradient(38% 36% at 56% 14%, var(--mesh-c), transparent 72%);
+  animation: fxMeshDrift var(--dur-ambient-slow) ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.fx-mesh::after {
+  opacity: 0.7;
+  animation-duration: var(--dur-ambient-mid);
+  animation-direction: alternate-reverse;
+}
+
+#fxBgCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: var(--ambient-intensity);
+  transition: opacity 640ms var(--ease-standard);
+}
+
+/* Static inline SVG film grain (zero external requests, kills dark banding) */
+.fx-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 180px 180px;
+}
+
+/* Keep app shell cleanly layered above the living background */
+.app-shell {
+  position: relative;
+  z-index: 2;
+}
+
+/* --- Declarative Pointer Effects (data-fx) --- */
+[data-fx~="spotlight"] {
+  position: relative;
+  overflow: hidden;
+  --lx: -999px;
+  --ly: -999px;
+  --spot-opacity: 0;
+}
+
+[data-fx~="spotlight"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--spot-opacity);
+  transition: opacity var(--dur-small) var(--ease-standard);
+  background: radial-gradient(
+    240px circle at var(--lx) var(--ly),
+    var(--highlight-surface),
+    transparent 68%
+  );
+  z-index: 0;
+}
+
+/* Subtle neutral border edge catchlight near cursor */
+[data-fx~="spotlight"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--spot-opacity);
+  transition: opacity var(--dur-small) var(--ease-standard);
+  background: radial-gradient(
+    180px circle at var(--lx) var(--ly),
+    var(--highlight-border),
+    transparent 65%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  z-index: 1;
+}
+
+[data-fx~="tilt"] {
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform var(--dur-medium) var(--ease-enter);
+}
+
+[data-fx~="magnetic"] {
+  will-change: transform;
+  transition: transform var(--dur-small) var(--ease-spring);
+}
+
+/* --- Trailing Cursor Ring (hover + fine pointer only; native cursor stays visible) --- */
+.fx-cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  margin-top: -14px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9990;
+  opacity: 0;
+  transform: translate3d(-100px, -100px, 0) scale(1);
+  transition: width 160ms var(--ease-enter), height 160ms var(--ease-enter),
+              margin 160ms var(--ease-enter), border-radius 160ms var(--ease-enter),
+              opacity 200ms var(--ease-standard), border-color 160ms var(--ease-standard);
+  will-change: transform;
+}
+
+.fx-cursor-ring.is-visible { opacity: 1; }
+.fx-cursor-ring.is-hover {
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  margin-top: -22px;
+  border-color: rgba(255, 255, 255, 0.34);
+}
+.fx-cursor-ring.is-text {
+  width: 3px;
+  height: 22px;
+  margin-left: -1.5px;
+  margin-top: -11px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.30);
+  border-color: transparent;
+}
+.fx-cursor-ring.is-down {
+  transform: translate3d(var(--ring-x, -100px), var(--ring-y, -100px), 0) scale(0.72);
+}
+
+/* --- Click Ripple (neutral expanding ring 0 -> 120px) --- */
+.fx-ripple {
+  position: fixed;
+  width: 120px;
+  height: 120px;
+  margin-left: -60px;
+  margin-top: -60px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.06), transparent 62%);
+  pointer-events: none;
+  z-index: 9980;
+  animation: fxRippleOut 560ms var(--ease-enter) forwards;
+}
+
+/* --- Scroll / Mount Reveal Pattern --- */
+.fx-reveal {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  filter: blur(6px);
+  transition:
+    opacity var(--dur-medium) var(--ease-enter),
+    transform var(--dur-medium) var(--ease-enter),
+    filter var(--dur-medium) var(--ease-enter);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.fx-reveal.is-in {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  filter: blur(0);
+}
+
+/* --- Accordion / Expand Helper (grid-template-rows trick, zero layout thrash) --- */
+.fx-expand {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--dur-small) var(--ease-enter);
+}
+.fx-expand > div { overflow: hidden; }
+.fx-expand.is-open { grid-template-rows: 1fr; }
+
+/* --- Shimmer Skeleton & Thinking Text Mask --- */
+.fx-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 20%,
+    rgba(255, 255, 255, 0.095) 50%,
+    rgba(255, 255, 255, 0.04) 80%
+  );
+  background-size: 220% 100%;
+  animation: fxShimmer 1.6s var(--ease-standard) infinite;
+}
+
+.fx-text-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--ink-300) 20%,
+    var(--ink-100) 50%,
+    var(--ink-300) 80%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: fxShimmer 1.8s var(--ease-standard) infinite;
+}
+
+/* --- Checkmark Draw, Error Shake, Subtle Status Ping --- */
+.fx-check-draw path,
+.fx-check-draw polyline {
+  stroke-dasharray: 28;
+  stroke-dashoffset: 28;
+  animation: fxStrokeDraw 320ms var(--ease-enter) forwards;
+}
+
+.fx-shake {
+  animation: fxShake 320ms var(--ease-standard);
+}
+
+.fx-ping {
+  position: relative;
+}
+.fx-ping::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  opacity: 0;
+  animation: fxPing 2.4s var(--ease-enter) infinite;
+  pointer-events: none;
+}
+
+/* --- Top Progress Hairline --- */
+.fx-route-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1.5px;
+  z-index: 9995;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  transform: translateX(-100%);
+  transition: opacity 160ms var(--ease-standard);
+}
+.fx-route-bar.is-active {
+  opacity: 0.9;
+  animation: fxRouteSlide 900ms var(--ease-enter) infinite;
+}
+
+/* --- Focus Visible Animation (offset 0 -> 3px) --- */
+:focus-visible {
+  outline: 1.5px solid var(--accent);
+  outline-offset: 3px;
+  transition: outline-offset 150ms var(--ease-enter);
+}
+
+/* --- Core Keyframes (transform & opacity only) --- */
+@keyframes fxMeshDrift {
+  0%   { transform: translate3d(-3%, -2%, 0) rotate(0deg) scale(1); }
+  50%  { transform: translate3d(2%, 3%, 0) rotate(4deg) scale(1.04); }
+  100% { transform: translate3d(-1%, 4%, 0) rotate(-3deg) scale(1.02); }
+}
+
+@keyframes fxRippleOut {
+  from { transform: scale(0.08); opacity: 0.9; }
+  to   { transform: scale(1); opacity: 0; }
+}
+
+@keyframes fxShimmer {
+  0%   { background-position: 120% 0; }
+  100% { background-position: -120% 0; }
+}
+
+@keyframes fxStrokeDraw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes fxShake {
+  0%, 100% { transform: translateX(0); }
+  22%      { transform: translateX(-5px); }
+  48%      { transform: translateX(5px); }
+  74%      { transform: translateX(-3px); }
+}
+
+@keyframes fxPing {
+  0%   { transform: scale(0.9); opacity: 0.55; }
+  70%  { transform: scale(2.1); opacity: 0; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+
+@keyframes fxRouteSlide {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+@keyframes fxFloatIdle {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50%      { transform: translate3d(0, -4px, 0); }
+}
+
+/* --- Tab hidden pause --- */
+html.is-tab-hidden *,
+html.is-tab-hidden *::before,
+html.is-tab-hidden *::after {
+  animation-play-state: paused !important;
+}
+
+/* --- Touch & Reduced / Off Motion Graceful Degradation --- */
+@media (hover: none), (pointer: coarse) {
+  .fx-cursor-ring,
+  [data-fx~="spotlight"]::before,
+  [data-fx~="spotlight"]::after {
+    display: none !important;
+  }
+}
+
+[data-motion="off"] *,
+[data-motion="off"] *::before,
+[data-motion="off"] *::after {
+  animation: none !important;
+  transition-duration: 0ms !important;
+}
+[data-motion="off"] .fx-cursor-ring,
+[data-motion="off"] .fx-ripple,
+[data-motion="off"] #fxBgCanvas {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-mesh::before,
+  .fx-mesh::after,
+  .fx-ping::after,
+  .fx-shimmer,
+  .fx-text-shimmer {
+    animation: none !important;
+  }
+  .fx-cursor-ring,
+  .fx-ripple,
+  #fxBgCanvas {
+    display: none !important;
+  }
+  .fx-reveal {
+    transform: none !important;
+    filter: none !important;
+    transition: opacity 150ms ease !important;
+  }
+}
+
+[data-motion="reduced"] .fx-mesh::before,
+[data-motion="reduced"] .fx-mesh::after,
+[data-motion="reduced"] .fx-cursor-ring {
+  animation: none !important;
+  display: none;
+}
+[data-motion="reduced"] #fxBgCanvas {
+  opacity: 0.35;
+}

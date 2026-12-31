@@ -1,29 +1,12 @@
-:root {
-  color-scheme: dark;
-  --bg-sidebar: #101014;
-  --bg-main: #15151a;
-  --bg-card: #1b1c23;
-  --bg-elevated: #23242e;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --text: #f3f4f8;
-  --text-muted: #9b9ead;
-  --text-dim: #6f7282;
-  --accent: #5b8cff;
-  --accent-2: #a78bfa;
-  --ok: #34d399;
-  --warn: #fbbf24;
-  --err: #f87171;
-  --radius: 14px;
-}
+/* Base tokens are defined in tokens.css (loaded before this file). */
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 html, body {
   height: 100%;
-  background: var(--bg-main);
-  color: var(--text);
-  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  background: var(--surface-0);
+  color: var(--ink-100);
+  font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.5;
   overflow: hidden;
@@ -134,7 +117,7 @@ select:focus-visible { outline: 1.5px solid var(--accent); outline-offset: 1px; 
 /* ===== Main Area ===== */
 .main-area {
   flex: 1; display: flex; flex-direction: column; position: relative; min-width: 0;
-  background: radial-gradient(60% 35% at 50% 105%, rgba(91, 140, 255, 0.09), transparent 70%), var(--bg-main);
+  background: transparent;
 }
 .topbar {
   height: 48px; min-height: 48px; padding: 0 20px; border-bottom: 1px solid var(--border);
@@ -314,6 +297,41 @@ select:focus-visible { outline: 1.5px solid var(--accent); outline-offset: 1px; 
 .composer-icon-btn { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.05); color: var(--text); font-size: 18px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
 .composer-icon-btn:hover { background: rgba(255, 255, 255, 0.13); }
 .model-select { max-width: 245px; }
+.effort-select {
+  max-width: 175px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.effort-select:hover { background: rgba(255, 255, 255, 0.1); }
+.thinking-details {
+  margin: 6px 0 8px;
+  border: 1px solid rgba(167, 139, 250, 0.25);
+  border-radius: 10px;
+  background: rgba(167, 139, 250, 0.06);
+  padding: 6px 10px;
+}
+.thinking-details summary {
+  cursor: pointer;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #c4b5fd;
+  user-select: none;
+}
+.thinking-body {
+  margin: 6px 0 2px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-muted);
+  white-space: pre-wrap;
+  max-height: 220px;
+  overflow-y: auto;
+}
 
 .mode-switch { display: inline-flex; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border); border-radius: 999px; padding: 2px; }
 .mode-btn { border: none; background: transparent; color: var(--text-muted); font-size: 12px; font-weight: 500; padding: 4px 11px; border-radius: 999px; cursor: pointer; }

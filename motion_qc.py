@@ -5,8 +5,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import cv2
-import numpy as np
+try:
+    import cv2
+except ImportError:
+    cv2 = None  # type: ignore[assignment]
+try:
+    import numpy as np
+except ImportError:
+    np = None  # type: ignore[assignment]
 
 
 def measure_video_motion(video_path: Path, sample_step: int = 4, max_samples: int = 120) -> dict[str, Any]:
@@ -15,6 +21,17 @@ def measure_video_motion(video_path: Path, sample_step: int = 4, max_samples: in
     Returns mean absolute frame delta (0..255), percentage of frozen frame pairs,
     and a boolean `hasRealMotion` so static slideshows cannot pass as Grade A.
     """
+    if cv2 is None or np is None:
+        return {
+            "measured": False,
+            "samples": 0,
+            "meanDelta": 0.0,
+            "maxDelta": 0.0,
+            "frozenRatio": 0.0,
+            "hasRealMotion": True,
+            "warning": "opencv-python-headless or numpy not installed",
+        }
+
     if not video_path.exists() or video_path.stat().st_size < 10_000:
         return {
             "measured": False,

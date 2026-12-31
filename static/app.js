@@ -4,6 +4,7 @@ const state = {
   models: [],
   config: null,
   selectedModel: "",
+  effort: localStorage.getItem("fcc_effort") || "medium",
   mode: "chat",
   computerAccess: false,
   pendingAttachments: [],
@@ -99,6 +100,7 @@ const els = {
   fileInput: document.getElementById("fileInput"),
   uploadBtn: document.getElementById("uploadBtn"),
   modelSelect: document.getElementById("modelSelect"),
+  effortSelect: document.getElementById("effortSelect"),
   modeSwitch: document.getElementById("modeSwitch"),
   computerToggle: document.getElementById("computerToggle"),
   micBtn: document.getElementById("micBtn"),
@@ -329,6 +331,18 @@ function renderMessage(msg) {
     }
     row.appendChild(card);
   }
+  if (msg.role === "assistant" && msg.thinking) {
+    const det = document.createElement("details");
+    det.className = "thinking-details";
+    const sum = document.createElement("summary");
+    sum.textContent = `🧠 Thinking${msg.effort ? ` (${String(msg.effort).toUpperCase()})` : ""}`;
+    const pre = document.createElement("pre");
+    pre.className = "thinking-body";
+    pre.textContent = msg.thinking;
+    det.appendChild(sum);
+    det.appendChild(pre);
+    row.appendChild(det);
+  }
   if (Array.isArray(msg.actions) && msg.actions.length) {
     const actCard = document.createElement("div");
     actCard.className = "action-log-card";
@@ -350,7 +364,7 @@ function renderMessage(msg) {
   const meta = document.createElement("div");
   meta.className = "msg-meta";
   meta.textContent = msg.role === "assistant"
-    ? `${shortModelName(msg.model || state.selectedModel)}${msg.fallback ? " (fallback)" : ""}${msg.latencyMs ? ` · ${msg.latencyMs}ms` : ""}`
+    ? `${shortModelName(msg.model || state.selectedModel)}${msg.effort && msg.effort !== "auto" ? ` · ${String(msg.effort).toUpperCase()}` : ""}${msg.fallback ? " (fallback)" : ""}${msg.latencyMs ? ` · ${msg.latencyMs}ms` : ""}`
     : "You";
   row.appendChild(meta);
   return row;
@@ -455,12 +469,13 @@ async function handleSend() {
   els.chatStream.scrollTop = els.chatStream.scrollHeight;
 
   const model = els.modelSelect.value || state.selectedModel;
+  const effort = (els.effortSelect && els.effortSelect.value) || state.effort || "medium";
   try {
     if (state.mode === "agent") {
-      const res = await fetch("/api/agent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt, model, autoExecute: true }) });
+      const res = await fetch("/api/agent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt, model, effort, autoExecute: true }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Agent request failed");
-      conv.messages.push({ role: "assistant", content: data.reply || "Done!", actions: data.actions || [], model: data.model || model, latencyMs: data.latencyMs, ts: Date.now() });
+      conv.messages.push({ role: "assistant", content: data.reply || "Done!", thinking: data.thinking || "", effort: data.effort || effort, actions: data.actions || [], model: data.model || model, latencyMs: data.latencyMs, ts: Date.now() });
       if (data.createdSkill) showToast(`New skill created: ${data.createdSkill.name}`);
     } else if (state.mode === "photo") {
       const res = await fetch("/api/generate/image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt, model, style: els.styleSelect.value, aspect: els.aspectSelect.value, attachments }) });
@@ -473,10 +488,10 @@ async function handleSend() {
       if (!res.ok) throw new Error(data.error || "Video generation failed");
       conv.messages.push({ role: "assistant", content: `Video rendered: ${data.storyboard?.title || prompt}`, media: { url: data.url, kind: "video", name: data.name, meta: data.meta, storyboard: data.storyboard }, model, ts: Date.now() });
     } else {
-      const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model, computerAccess: state.computerAccess, messages: conv.messages.map((m) => ({ role: m.role, content: m.content || "" })), attachments }) });
+      const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model, effort, computerAccess: state.computerAccess, messages: conv.messages.map((m) => ({ role: m.role, content: m.content || "" })), attachments }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Chat request failed");
-      conv.messages.push({ role: "assistant", content: data.text || "(Empty response)", actions: data.actions || [], model: data.model || model, fallback: data.usedFallback, latencyMs: data.latencyMs, ts: Date.now() });
+      conv.messages.push({ role: "assistant", content: data.text || "(Empty response)", thinking: data.thinking || "", effort: data.effort || effort, actions: data.actions || [], model: data.model || model, fallback: data.usedFallback, latencyMs: data.latencyMs, ts: Date.now() });
       if (data.createdSkill) showToast(`New skill created: ${data.createdSkill.name}`);
     }
   } catch (err) {
@@ -578,6 +593,11 @@ async function loadRoutingView() {
   fillSelect(els.routeHaiku, true, rt.model_haiku || "");
   fillSelect(els.fallbackAddSelect, false, state.models[0]?.id || "");
   els.routeEffort.value = rt.reasoning_effort || "auto";
+  if (els.effortSelect && ["low", "medium", "high", "advanced", "extraordinary"].includes(rt.reasoning_effort)) {
+    state.effort = rt.reasoning_effort;
+    els.effortSelect.value = rt.reasoning_effort;
+    localStorage.setItem("fcc_effort", rt.reasoning_effort);
+  }
   state.fallbacks = Array.isArray(rt.fallbacks) ? [...rt.fallbacks] : [];
   renderFallbackList();
 }
@@ -994,6 +1014,15 @@ document.querySelectorAll(".copy-btn").forEach((btn) => {
 els.uploadBtn.onclick = () => els.fileInput.click();
 els.fileInput.onchange = (e) => { uploadFiles(e.target.files); e.target.value = ""; };
 els.modelSelect.onchange = () => { state.selectedModel = els.modelSelect.value; };
+if (els.effortSelect) {
+  els.effortSelect.value = state.effort || "medium";
+  els.effortSelect.onchange = () => {
+    state.effort = els.effortSelect.value;
+    localStorage.setItem("fcc_effort", state.effort);
+    if (els.routeEffort) els.routeEffort.value = state.effort;
+    showToast(`🧠 Thinking effort: ${state.effort.toUpperCase()}`);
+  };
+}
 els.modeSwitch.querySelectorAll(".mode-btn").forEach((b) => { b.onclick = () => setMode(b.dataset.mode); });
 els.computerToggle.onclick = () => {
   state.computerAccess = !state.computerAccess;
@@ -1217,10 +1246,11 @@ function startLiveRecognition() {
     conv.messages.push({ role: "user", content: prompt, ts: Date.now() });
     try {
       const model = els.modelSelect.value || state.selectedModel;
+      const effort = (els.effortSelect && els.effortSelect.value) || state.effort || "medium";
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model, computerAccess: state.computerAccess, messages: conv.messages.map((m) => ({ role: m.role, content: m.content || "" })), attachments: [] }),
+        body: JSON.stringify({ model, effort, computerAccess: state.computerAccess, messages: conv.messages.map((m) => ({ role: m.role, content: m.content || "" })), attachments: [] }),
       });
       const data = await res.json();
       const reply = (data.text || "Done.").slice(0, 600);

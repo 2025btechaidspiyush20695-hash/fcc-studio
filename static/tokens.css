@@ -1,0 +1,206 @@
+/* ==========================================================================
+   FCC Studio v2 — Design Tokens (Phase 1 Foundation)
+   Philosophy: "quiet, precise, intelligent" — ZERO neon, ZERO colored glow.
+   Tune global feel by adjusting the variables in :root below.
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* --- 4 Elevation Surfaces (cool dark navy-ink, small lightness steps) --- */
+  --surface-0: #0c0e13;   /* ink base / canvas background */
+  --surface-1: #11141b;   /* sidebar & panel backdrop */
+  --surface-2: #171b24;   /* cards & raised surfaces */
+  --surface-3: #1e232f;   /* hovered / overlay / popover */
+  --surface-glass-1: rgba(15, 18, 25, 0.72);
+  --surface-glass-2: rgba(20, 24, 33, 0.78);
+  --surface-glass-3: rgba(26, 31, 42, 0.88);
+
+  /* --- Neutral Ink & Text Hierarchy (WCAG AA compliant) --- */
+  --ink-100: #eef0f5;
+  --ink-200: #c8cdd8;
+  --ink-300: #949bad;
+  --ink-400: #6c7487;
+  --ink-500: #4d5466;
+
+  /* --- 1px Hairline Borders --- */
+  --line-subtle: rgba(255, 255, 255, 0.06);
+  --line-default: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.15);
+  --line-focus: rgba(255, 255, 255, 0.28);
+
+  /* --- Neutral Light Highlights (ONLY <= 10% opacity, NO colored glow) --- */
+  --highlight-surface: rgba(255, 255, 255, 0.065);
+  --highlight-border: rgba(255, 255, 255, 0.18);
+  --highlight-sheen: rgba(242, 245, 252, 0.085);
+
+  /* --- ONE Desaturated Accent (HSL saturation <= 45%) --- */
+  --accent-h: 226;
+  --accent-s: 40%;
+  --accent-l: 64%;
+  --accent: hsl(var(--accent-h) var(--accent-s) var(--accent-l));
+  --accent-soft: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.14);
+  --accent-line: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.36);
+  --accent-ink: #e4e9f7;
+
+  /* --- Muted Flat Status Colors (NO glow) --- */
+  --status-ok: #58a686;
+  --status-ok-bg: rgba(88, 166, 134, 0.12);
+  --status-ok-line: rgba(88, 166, 134, 0.28);
+  --status-warn: #c79a52;
+  --status-warn-bg: rgba(199, 154, 82, 0.12);
+  --status-warn-line: rgba(199, 154, 82, 0.28);
+  --status-err: #c96c6c;
+  --status-err-bg: rgba(201, 108, 108, 0.12);
+  --status-err-line: rgba(201, 108, 108, 0.28);
+
+  /* --- Layered Neutral Shadows ONLY (blur <= 24px, pure neutral black) --- */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.30), 0 1px 2px rgba(0, 0, 0, 0.22);
+  --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.34), 0 2px 4px rgba(0, 0, 0, 0.24);
+  --shadow-lg: 0 12px 24px rgba(0, 0, 0, 0.42), 0 3px 8px rgba(0, 0, 0, 0.28);
+
+  /* --- 8px Grid & Radii --- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  /* --- Typography (Standalone system fallbacks, zero CDN) --- */
+  --font-sans: "Inter Variable", "Inter", "Geist", "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "Geist Mono", "Cascadia Code", Consolas, ui-monospace, SFMono-Regular, monospace;
+
+  --text-hero: clamp(2.4rem, 4.4vw, 3.5rem); /* ~56px desktop */
+  --text-label: 11px;
+
+  /* --- Motion System Tokens --- */
+  --motion-scale: 1; /* 1 = Full, 0.5 = Reduced, 0 = Off */
+
+  --dur-instant: calc(90ms * var(--motion-scale));
+  --dur-micro: calc(160ms * var(--motion-scale));
+  --dur-small: calc(240ms * var(--motion-scale));
+  --dur-medium: calc(380ms * var(--motion-scale));
+  --dur-large: calc(640ms * var(--motion-scale));
+  --dur-exit-factor: 0.6;
+  --dur-ambient-slow: 64s;
+  --dur-ambient-mid: 46s;
+
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  /* Subtle physical spring approximation (overshoot <= 4%) */
+  --ease-spring: linear(
+    0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%,
+    1.017 19.6%, 1.035 22%, 1.028 25.5%, 1.008 32%, 0.998 42%, 1
+  );
+
+  /* --- Global Pointer Variables (updated by ONE rAF pointer engine) --- */
+  --mx: 50vw;
+  --my: 50vh;
+  --nx: 0;
+  --ny: 0;
+
+  /* --- Mesh Mood Tint (per-route subtle shift, desaturated) --- */
+  --mesh-a: hsla(226, 28%, 34%, 0.15);
+  --mesh-b: hsla(212, 20%, 28%, 0.13);
+  --mesh-c: hsla(32, 10%, 28%, 0.10);
+
+  /* --- Ambient Activity Intensity (drops to ~0.35 while typing/streaming) --- */
+  --ambient-intensity: 1;
+
+  /* --- Map Legacy App Variables seamlessly (backward compatibility) --- */
+  --bg-sidebar: var(--surface-1);
+  --bg-main: var(--surface-0);
+  --bg-card: var(--surface-2);
+  --bg-elevated: var(--surface-3);
+  --border: var(--line-default);
+  --border-strong: var(--line-strong);
+  --text: var(--ink-100);
+  --text-muted: var(--ink-300);
+  --text-dim: var(--ink-400);
+  --accent-2: var(--accent);
+  --ok: var(--status-ok);
+  --warn: var(--status-warn);
+  --err: var(--status-err);
+  --radius: var(--radius-md);
+
+  /* --- Static Film Grain SVG Noise (3.5% opacity, kills gradient banding) --- */
+  --grain-opacity: 0.035;
+}
+
+/* --- Theme Variants (Midnight & Light) --- */
+[data-theme="midnight"] {
+  color-scheme: dark;
+  --surface-0: #07080b;
+  --surface-1: #0b0d12;
+  --surface-2: #11141c;
+  --surface-3: #181c27;
+  --surface-glass-1: rgba(9, 11, 16, 0.78);
+  --surface-glass-2: rgba(15, 18, 26, 0.82);
+  --surface-glass-3: rgba(21, 25, 36, 0.90);
+  --mesh-a: hsla(226, 26%, 28%, 0.14);
+  --mesh-b: hsla(210, 18%, 22%, 0.12);
+  --mesh-c: hsla(250, 12%, 22%, 0.09);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --surface-0: #f3f4f7;
+  --surface-1: #eceef2;
+  --surface-2: #ffffff;
+  --surface-3: #f7f8fa;
+  --surface-glass-1: rgba(243, 244, 247, 0.80);
+  --surface-glass-2: rgba(255, 255, 255, 0.84);
+  --surface-glass-3: rgba(255, 255, 255, 0.94);
+  --ink-100: #14171f;
+  --ink-200: #2b3140;
+  --ink-300: #555e72;
+  --ink-400: #757e92;
+  --ink-500: #9da5b5;
+  --line-subtle: rgba(15, 20, 30, 0.06);
+  --line-default: rgba(15, 20, 30, 0.10);
+  --line-strong: rgba(15, 20, 30, 0.17);
+  --line-focus: rgba(15, 20, 30, 0.34);
+  --highlight-surface: rgba(15, 20, 30, 0.035);
+  --highlight-border: rgba(15, 20, 30, 0.16);
+  --highlight-sheen: rgba(255, 255, 255, 0.45);
+  --accent-ink: #1e2a4a;
+  --shadow-xs: 0 1px 2px rgba(15, 20, 30, 0.06);
+  --shadow-sm: 0 2px 6px rgba(15, 20, 30, 0.07), 0 1px 2px rgba(15, 20, 30, 0.05);
+  --shadow-md: 0 6px 16px rgba(15, 20, 30, 0.09), 0 2px 4px rgba(15, 20, 30, 0.05);
+  --shadow-lg: 0 12px 24px rgba(15, 20, 30, 0.12), 0 3px 8px rgba(15, 20, 30, 0.06);
+  --mesh-a: hsla(226, 26%, 72%, 0.18);
+  --mesh-b: hsla(210, 18%, 76%, 0.16);
+  --mesh-c: hsla(32, 14%, 78%, 0.14);
+  --grain-opacity: 0.025;
+}
+
+/* --- Accent Presets (all muted, saturation <= 45%) --- */
+[data-accent="slate"] { --accent-h: 215; --accent-s: 28%; --accent-l: 64%; }
+[data-accent="indigo"] { --accent-h: 226; --accent-s: 40%; --accent-l: 64%; }
+[data-accent="sage"] { --accent-h: 158; --accent-s: 26%; --accent-l: 56%; }
+[data-accent="amber"] { --accent-h: 36; --accent-s: 36%; --accent-l: 60%; }
+
+/* --- Density Modes --- */
+[data-density="compact"] { --density-pad: 0.82; }
+[data-density="comfortable"] { --density-pad: 1; }
+
+/* --- Motion Preference Scales --- */
+[data-motion="full"] { --motion-scale: 1; }
+[data-motion="reduced"] { --motion-scale: 0.4; }
+[data-motion="off"] { --motion-scale: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-scale: 0.25;
+  }
+}

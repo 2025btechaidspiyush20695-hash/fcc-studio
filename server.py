@@ -25,6 +25,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from apps_manager import (
+    find_blender_exe,
     get_enabled_apps_prompt,
     load_apps,
     masked_apps_list,
@@ -33,6 +34,7 @@ from apps_manager import (
     send_telegram_message,
     test_app,
 )
+from agent_engine import execute_agent_task, execute_blender_task
 from media_engine import generate_photo_png, generate_video_mp4
 from cinematic_engine import render_cinematic_film
 from film_orchestrator import PRODUCTION_MODES, get_model_orchestration_plan, run_autonomous_production
@@ -45,7 +47,10 @@ STUDIO_PROGRESS: dict[str, Any] = {"running": False, "stage": "Idle", "percent":
 from pc_control import (
     AGENT_SYSTEM_PROMPT,
     execute_action,
+    extract_python_code,
     get_system_status,
+    run_blender_script,
+    validate_python_syntax,
 )
 from providers import (
     PROVIDER_MAP,
@@ -122,6 +127,65 @@ def extract_json_object(raw: str) -> dict[str, Any] | None:
     return None
 
 
+def is_blender_build_intent(text: str, history: list[dict[str, Any]] | None = None) -> bool:
+    """Detect when the user wants Blender to actually build/create/model/render a 3D scene (including follow-ups)."""
+    low = (text or "").lower().strip()
+    if not low:
+        return False
+    action_words = (
+        "create", "make", "build", "generate", "design", "model", "render",
+        "map", "city", "character", "world", "scene", "house", "temple",
+        "castle", "sword", "forest", "mountain", "village", "animate",
+        "animation", "banao", "bana", "karo", "banado", "script", "3d",
+    )
+    has_action = any(re.search(rf"\b{re.escape(w)}\b", low) for w in action_words)
+    if "blender" in low and has_action:
+        return True
+    # Also route obvious 3D architecture/scene follow-ups when Blender was mentioned recently in chat
+    if has_action and history:
+        recent = " ".join(str(m.get("content") or "").lower() for m in history[-4:])
+        if "blender" in recent and any(k in low for k in ("3d", "house", "village", "city", "castle", "temple", "character", "map", "scene", "model", "render", "forest", "room")):
+            return True
+    return False
+
+
+def _blender_script_name(prompt: str) -> str:
+    words = [w for w in re.findall(r"[a-zA-Z0-9]+", (prompt or "").lower()) if w not in {"use", "blender", "and", "to", "a", "an", "the", "of", "in", "for", "make", "create", "build", "me", "please", "with", "my"}]
+    slug = "_".join(words[:4]) if words else "scene"
+    return f"{slug}_{int(time.time()) % 10000}"
+
+
+def handle_blender_order(
+    cfg: dict[str, Any],
+    order: str,
+    model: str,
+    effort: str | None,
+) -> dict[str, Any]:
+    """Delegate Blender orders to the self-healing autonomous verification engine."""
+    return execute_blender_task(
+        cfg=cfg,
+        order=order,
+        model=model,
+        effort=effort,
+        get_blender_exe=lambda: find_blender_exe(APPS_FILE),
+        max_attempts=3,
+    )
+
+
+def sanitize_agent_reply(raw_text: str) -> str:
+    """Never leak raw/truncated JSON objects into the chat UI."""
+    txt = (raw_text or "").strip()
+    if txt.startswith("{") and ('"reply"' in txt or '"actions"' in txt):
+        m = re.search(r'"reply"\s*:\s*"((?:\\.|[^"\\])*)"', txt)
+        if m:
+            try:
+                return json.loads(f'"{m.group(1)}"')
+            except Exception:
+                return m.group(1)
+        return "Action response truncate ho gaya tha. Please dubara try karo (ya Higher Thinking Effort choose karo)."
+    return txt
+
+
 def is_pc_order_intent(text: str) -> bool:
     """Detect natural English/Hinglish PC/browser/website/install orders right inside normal Chat."""
     low = (text or "").lower().strip()
@@ -129,13 +193,15 @@ def is_pc_order_intent(text: str) -> bool:
         return False
     # Action words (Hinglish + English)
     patterns = [
-        r"\b(kholo|khol do|open|launch|start)\b.{0,40}\b(browser|chrome|edge|youtube|google|website|site|notepad|vscode|vs code|explorer|folder|calculator|calc|spotify|discord|telegram|powershell|cmd|task manager|settings)\b",
+        r"\b(kholo|khol do|open|launch|start)\b.{0,40}\b(browser|chrome|edge|youtube|google|website|site|notepad|vscode|vs code|explorer|folder|calculator|calc|spotify|discord|telegram|powershell|cmd|task manager|settings|blender)\b",
+        r"\b(blender|3d)\b.{0,60}\b(use|banao|create|make|build|model|map|city|character|scene|render|script|animate|animation|kholo|open)\b",
+        r"\b(use|using)\s+(blender|vscode|vs code|powershell|chrome|edge|notepad)\b",
         r"\b(website|site|url|link)\b.{0,30}\b(test|check|verify|ping|kholo|open)\b",
         r"\b(test|check|verify)\b.{0,30}\b(website|site|https?://|\.com|\.in|\.org|\.io)\b",
-        r"\b(download|install)\b.{0,40}\b(software|app|program|package|vlc|7zip|git|python|node|chrome|vscode|notepad\+\+|discord|telegram|spotify)\b",
+        r"\b(download|install)\b.{0,40}\b(software|app|program|package|vlc|7zip|git|python|node|chrome|vscode|notepad\+\+|discord|telegram|spotify|blender)\b",
         r"\b(screenshot|screen shot)\b.{0,20}\b(lo|le lo|take|capture|banao)?\b",
         r"\b(cpu|ram|disk|battery)\b.{0,25}\b(status|usage|check|batao|kitna)\b",
-        r"\b(create|banao|write|likho)\b.{0,30}\b(file|note\.txt|folder)\b",
+        r"\b(create|banao|write|likho)\b.{0,30}\b(file|note\.txt|folder|script)\b",
         r"\b(list|dikhao|show)\b.{0,25}\b(desktop|downloads|documents|files|folder)\b",
         r"\b(send|bhejo)\b.{0,30}\b(telegram|discord)\b",
     ]
@@ -717,6 +783,7 @@ class FCCStudioHandler(BaseHTTPRequestHandler):
                 apps_ctx = {
                     "send_telegram": lambda m: send_telegram_message(APPS_FILE, m),
                     "send_discord": lambda m: send_discord_message(APPS_FILE, m),
+                    "get_blender_exe": lambda: find_blender_exe(APPS_FILE),
                 }
                 result = execute_action(body, OUTPUT_DIR, apps_ctx=apps_ctx)
                 self._send_json(200, result)
@@ -730,6 +797,7 @@ class FCCStudioHandler(BaseHTTPRequestHandler):
                 cfg = load_config(CONFIG_FILE)
                 order = (body.get("prompt") or "").strip()
                 model = body.get("model") or cfg.get("routing", {}).get("default_model") or ""
+                effort = body.get("effort") or cfg.get("routing", {}).get("reasoning_effort") or None
                 auto_exec = bool(body.get("autoExecute", True))
                 if not order:
                     self._send_json(400, {"error": "Order is required"})
@@ -751,48 +819,31 @@ class FCCStudioHandler(BaseHTTPRequestHandler):
                     )
                     return
 
-                full_sys = (
-                    AGENT_SYSTEM_PROMPT
-                    + "\n\n"
-                    + get_enabled_apps_prompt(APPS_FILE)
-                    + "\n\n"
-                    + get_active_skills_prompt(SKILLS_DIR)
-                )
-                res = chat_completion(
-                    cfg=cfg,
-                    requested_model=model,
-                    messages=[{"role": "user", "content": order}],
-                    system=full_sys,
-                    max_tokens=1200,
-                    timeout=50,
-                )
-                if not res.get("ok"):
-                    self._send_json(502, {"error": res.get("error", "Agent planning failed")})
+                # Fast-path zero-truncation Blender 3D pipeline
+                if is_blender_build_intent(order):
+                    b_out = handle_blender_order(cfg=cfg, order=order, model=model, effort=effort)
+                    self._send_json(200, b_out)
                     return
 
-                plan = extract_json_object(res.get("text", "")) or {"reply": res.get("text", ""), "actions": []}
-                planned_actions = plan.get("actions") if isinstance(plan.get("actions"), list) else []
-                executed: list[dict[str, Any]] = []
                 apps_ctx = {
                     "send_telegram": lambda m: send_telegram_message(APPS_FILE, m),
                     "send_discord": lambda m: send_discord_message(APPS_FILE, m),
+                    "get_blender_exe": lambda: find_blender_exe(APPS_FILE),
                 }
-                if auto_exec:
-                    for act in planned_actions[:6]:
-                        if isinstance(act, dict):
-                            executed.append(execute_action(act, OUTPUT_DIR, apps_ctx=apps_ctx))
-
-                self._send_json(
-                    200,
-                    {
-                        "ok": True,
-                        "reply": str(plan.get("reply") or "Done!"),
-                        "plannedActions": planned_actions,
-                        "actions": executed,
-                        "model": res.get("model", model),
-                        "latencyMs": res.get("latencyMs"),
-                    },
+                ag_out = execute_agent_task(
+                    cfg=cfg,
+                    messages=[{"role": "user", "content": order}],
+                    system_extra=get_enabled_apps_prompt(APPS_FILE) + "\n\n" + get_active_skills_prompt(SKILLS_DIR),
+                    output_dir=OUTPUT_DIR,
+                    apps_ctx=apps_ctx,
+                    model=model,
+                    effort=effort,
+                    auto_exec=auto_exec,
                 )
+                if not ag_out.get("ok") and ag_out.get("error"):
+                    self._send_json(502, {"error": ag_out["error"]})
+                    return
+                self._send_json(200, ag_out)
             except Exception as exc:
                 self._send_json(500, {"error": str(exc)})
             return
@@ -975,46 +1026,52 @@ class FCCStudioHandler(BaseHTTPRequestHandler):
 
                     # Seamless Antigravity-style execution when Computer switch is ON (or order intent detected)
                     computer_access = bool(body.get("computerAccess", False))
+                    if not attachments and is_blender_build_intent(last_user_text, api_msgs):
+                        b_out = handle_blender_order(cfg=cfg, order=last_user_text, model=model, effort=effort)
+                        self._send_json(
+                            200,
+                            {
+                                "ok": True,
+                                "text": b_out.get("reply", "Done!"),
+                                "actions": b_out.get("actions", []),
+                                "model": b_out.get("model", model),
+                                "effort": b_out.get("effort", effort),
+                                "thinking": b_out.get("thinking", ""),
+                                "latencyMs": b_out.get("latencyMs"),
+                            },
+                        )
+                        return
+
                     if not attachments and (computer_access or is_pc_order_intent(last_user_text)):
-                        full_sys = (
-                            AGENT_SYSTEM_PROMPT
-                            + "\n\nNote: The user's Desktop folder on this PC is D:\\Desktop (use 'D:\\Desktop\\...' when creating/editing/moving Desktop files or folders)."
-                            + "\n\n"
-                            + get_enabled_apps_prompt(APPS_FILE)
-                            + "\n\n"
-                            + get_active_skills_prompt(SKILLS_DIR)
-                        )
-                        ag_res = chat_completion(
+                        apps_ctx = {
+                            "send_telegram": lambda m: send_telegram_message(APPS_FILE, m),
+                            "send_discord": lambda m: send_discord_message(APPS_FILE, m),
+                            "get_blender_exe": lambda: find_blender_exe(APPS_FILE),
+                        }
+                        ag_out = execute_agent_task(
                             cfg=cfg,
-                            requested_model=model,
-                            messages=api_msgs[-6:],
-                            system=full_sys,
-                            max_tokens=1400,
-                            timeout=60,
+                            messages=api_msgs,
+                            system_extra=get_enabled_apps_prompt(APPS_FILE) + "\n\n" + get_active_skills_prompt(SKILLS_DIR),
+                            output_dir=OUTPUT_DIR,
+                            apps_ctx=apps_ctx,
+                            model=model,
+                            effort=effort,
+                            auto_exec=True,
                         )
-                        if ag_res.get("ok"):
-                            plan = extract_json_object(ag_res.get("text", "")) or {"reply": ag_res.get("text", ""), "actions": []}
-                            planned_actions = plan.get("actions") if isinstance(plan.get("actions"), list) else []
-                            executed: list[dict[str, Any]] = []
-                            apps_ctx = {
-                                "send_telegram": lambda m: send_telegram_message(APPS_FILE, m),
-                                "send_discord": lambda m: send_discord_message(APPS_FILE, m),
-                            }
-                            for act in planned_actions[:8]:
-                                if isinstance(act, dict):
-                                    executed.append(execute_action(act, OUTPUT_DIR, apps_ctx=apps_ctx))
-                            if executed or computer_access:
-                                self._send_json(
-                                    200,
-                                    {
-                                        "ok": True,
-                                        "text": str(plan.get("reply") or "Done!"),
-                                        "actions": executed,
-                                        "model": ag_res.get("model", model),
-                                        "latencyMs": ag_res.get("latencyMs"),
-                                    },
-                                )
-                                return
+                        if ag_out.get("ok") and (ag_out.get("actions") or computer_access):
+                            self._send_json(
+                                200,
+                                {
+                                    "ok": True,
+                                    "text": ag_out.get("reply", "Done!"),
+                                    "actions": ag_out.get("actions", []),
+                                    "model": ag_out.get("model", model),
+                                    "effort": ag_out.get("effort", effort),
+                                    "thinking": ag_out.get("thinking", ""),
+                                    "latencyMs": ag_out.get("latencyMs"),
+                                },
+                            )
+                            return
 
                 if api_msgs and api_msgs[-1]["role"] == "user" and attachments:
                     blocks: list[dict[str, Any]] = []

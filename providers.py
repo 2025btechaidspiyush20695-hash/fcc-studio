@@ -476,6 +476,50 @@ def _anthropic_to_openai_messages(messages: list[dict[str, Any]], system: str | 
     return out
 
 
+EFFORT_PROFILES: dict[str, dict[str, Any]] = {
+    "off": {"wire": None, "min_tokens": 0, "timeout_bonus": 0, "prompt": ""},
+    "auto": {"wire": None, "min_tokens": 0, "timeout_bonus": 0, "prompt": ""},
+    "low": {
+        "wire": "low",
+        "min_tokens": 1024,
+        "timeout_bonus": 0,
+        "prompt": "[Thinking Effort: LOW] Respond quickly and concisely with direct, practical answers.",
+    },
+    "medium": {
+        "wire": "medium",
+        "min_tokens": 2048,
+        "timeout_bonus": 10,
+        "prompt": "[Thinking Effort: MEDIUM] Think clearly step-by-step and give a well-structured, thorough solution.",
+    },
+    "high": {
+        "wire": "high",
+        "min_tokens": 3584,
+        "timeout_bonus": 15,
+        "prompt": "[Thinking Effort: HIGH] Reason deeply, double-check details and edge cases, and produce complete, high-quality output.",
+    },
+    "advanced": {
+        "wire": "high",
+        "min_tokens": 4096,
+        "timeout_bonus": 20,
+        "prompt": (
+            "[Thinking Effort: ADVANCED] Apply expert-level, multi-angle analysis. "
+            "Break complex tasks into clean architecture, verify API/syntax correctness, "
+            "handle edge cases proactively, and deliver production-ready detail."
+        ),
+    },
+    "extraordinary": {
+        "wire": "high",
+        "min_tokens": 6144,
+        "timeout_bonus": 25,
+        "prompt": (
+            "[Thinking Effort: EXTRAORDINARY] Use maximum analytical depth and rigor. "
+            "Exhaustively plan every detail, verify every step, anticipate failure modes, "
+            "and deliver the richest, most accurate, masterwork-level output possible."
+        ),
+    },
+}
+
+
 def chat_completion(
     cfg: dict[str, Any],
     requested_model: str,
@@ -487,12 +531,24 @@ def chat_completion(
     is_anthropic_input: bool = False,
 ) -> dict[str, Any]:
     """Send a chat request directly to providers with multi-key + fallback chain support."""
-    oai_messages = _anthropic_to_openai_messages(messages, system) if is_anthropic_input else list(messages)
-    if not is_anthropic_input and system:
-        oai_messages = [{"role": "system", "content": system}] + oai_messages
+    effort = (reasoning_effort or cfg.get("routing", {}).get("reasoning_effort") or "auto").strip().lower()
+    if effort not in EFFORT_PROFILES:
+        effort = "auto"
+    profile = EFFORT_PROFILES[effort]
+
+    # Inject effort directive into system prompt so every provider respects all 5 levels
+    eff_system = system or ""
+    if profile["prompt"]:
+        eff_system = (eff_system + "\n\n" + profile["prompt"]).strip() if eff_system else profile["prompt"]
+
+    oai_messages = _anthropic_to_openai_messages(messages, eff_system or None) if is_anthropic_input else list(messages)
+    if not is_anthropic_input and eff_system:
+        oai_messages = [{"role": "system", "content": eff_system}] + oai_messages
+
+    effective_max_tokens = max(max_tokens, int(profile["min_tokens"]))
+    effective_timeout = timeout + int(profile["timeout_bonus"])
 
     chain = _resolve_model_chain(requested_model, cfg)
-    effort = reasoning_effort or cfg.get("routing", {}).get("reasoning_effort") or "auto"
     last_error = "No configured providers available."
 
     for chain_idx, model_ref in enumerate(chain):
@@ -517,32 +573,164 @@ def chat_completion(
             payload: dict[str, Any] = {
                 "model": upstream_model,
                 "messages": oai_messages,
-                "max_tokens": max_tokens,
+                "max_tokens": effective_max_tokens,
             }
-            if effort in ("low", "medium", "high"):
-                payload["reasoning_effort"] = effort
+            if profile["wire"] in ("low", "medium", "high"):
+                payload["reasoning_effort"] = profile["wire"]
 
             t0 = time.perf_counter()
             try:
+                # Use streaming + no read timeout so long reasoning / large Blender scripts NEVER time out
+                use_timeout: Any = (30, None) if timeout is None or timeout <= 0 else (30, None)
+                stream_payload = {**payload, "stream": True}
                 r = requests.post(
                     f"{base_url}/chat/completions",
                     headers=headers,
-                    json=payload,
-                    timeout=timeout,
+                    json=stream_payload,
+                    timeout=use_timeout,
+                    stream=True,
                 )
-                latency = (time.perf_counter() - t0) * 1000
                 if r.status_code != 200:
-                    last_error = f"{pid} HTTP {r.status_code}: {r.text[:240]}"
+                    r.encoding = "utf-8"
+                    err_txt = r.text[:240]
+                    r.close()
+                    # Auto-retry without reasoning_effort if this specific provider/model rejects that parameter
+                    if r.status_code in (400, 422) and "reasoning_effort" in stream_payload and "reasoning" in err_txt.lower():
+                        stream_no_re = {k: v for k, v in stream_payload.items() if k != "reasoning_effort"}
+                        r2 = requests.post(
+                            f"{base_url}/chat/completions",
+                            headers=headers,
+                            json=stream_no_re,
+                            timeout=use_timeout,
+                            stream=True,
+                        )
+                        if r2.status_code == 200:
+                            r = r2
+                        else:
+                            r2.encoding = "utf-8"
+                            latency = (time.perf_counter() - t0) * 1000
+                            last_error = f"{pid} HTTP {r2.status_code}: {r2.text[:240]}"
+                            r2.close()
+                            record_stat(False, pid, upstream_model, latency, used_fallback=(chain_idx > 0), error=last_error)
+                            continue
+                    else:
+                        latency = (time.perf_counter() - t0) * 1000
+                        last_error = f"{pid} HTTP {r.status_code}: {err_txt}"
+                        record_stat(False, pid, upstream_model, latency, used_fallback=(chain_idx > 0), error=last_error)
+                        continue
+
+                # CRITICAL: SSE streams often omit charset=utf-8, causing requests to default to ISO-8859-1 mojibake!
+                r.encoding = "utf-8"
+                ctype = (r.headers.get("Content-Type") or "").lower()
+                text_parts: list[str] = []
+                think_parts: list[str] = []
+                usage_obj: dict[str, Any] = {}
+                stream_error: str = ""
+
+                if "event-stream" in ctype:
+                    for raw_line in r.iter_lines(decode_unicode=True):
+                        if not raw_line:
+                            continue
+                        line = raw_line.strip()
+                        if not line.startswith("data:"):
+                            continue
+                        chunk_str = line[5:].strip()
+                        if chunk_str == "[DONE]":
+                            break
+                        try:
+                            chunk = json.loads(chunk_str)
+                        except Exception:
+                            continue
+                        if isinstance(chunk.get("error"), dict):
+                            stream_error = str(chunk["error"].get("message") or chunk["error"])
+                            break
+                        if isinstance(chunk.get("usage"), dict) and chunk["usage"]:
+                            usage_obj = chunk["usage"]
+                        choices = chunk.get("choices") or []
+                        if not choices:
+                            continue
+                        delta = choices[0].get("delta") or {}
+                        c_piece = delta.get("content")
+                        if c_piece:
+                            text_parts.append(str(c_piece))
+                        t_piece = delta.get("reasoning_content") or delta.get("reasoning")
+                        if t_piece:
+                            think_parts.append(str(t_piece))
+                    r.close()
+                    text = "".join(text_parts).strip()
+                    thinking = "".join(think_parts).strip()
+                else:
+                    data = r.json()
+                    r.close()
+                    choice = (data.get("choices") or [{}])[0]
+                    msg = choice.get("message") or {}
+                    text = (msg.get("content") or "").strip()
+                    thinking = (msg.get("reasoning_content") or msg.get("reasoning") or "").strip()
+                    usage_obj = data.get("usage") or {}
+
+                # Some providers (e.g. NVIDIA NIM) return HTTP 200 SSE with an inline error when reasoning_effort is unsupported
+                if stream_error or (not text and not thinking):
+                    if "reasoning_effort" in stream_payload:
+                        stream_no_re = {k: v for k, v in stream_payload.items() if k != "reasoning_effort"}
+                        r_retry = requests.post(
+                            f"{base_url}/chat/completions",
+                            headers=headers,
+                            json=stream_no_re,
+                            timeout=use_timeout,
+                            stream=True,
+                        )
+                        if r_retry.status_code == 200:
+                            r_retry.encoding = "utf-8"
+                            tp2: list[str] = []
+                            thp2: list[str] = []
+                            se2 = ""
+                            for raw_line in r_retry.iter_lines(decode_unicode=True):
+                                if not raw_line:
+                                    continue
+                                line = raw_line.strip()
+                                if not line.startswith("data:"):
+                                    continue
+                                cs = line[5:].strip()
+                                if cs == "[DONE]":
+                                    break
+                                try:
+                                    ch = json.loads(cs)
+                                except Exception:
+                                    continue
+                                if isinstance(ch.get("error"), dict):
+                                    se2 = str(ch["error"].get("message") or ch["error"])
+                                    break
+                                if isinstance(ch.get("usage"), dict) and ch["usage"]:
+                                    usage_obj = ch["usage"]
+                                chs = ch.get("choices") or []
+                                if not chs:
+                                    continue
+                                dl = chs[0].get("delta") or {}
+                                if dl.get("content"):
+                                    tp2.append(str(dl["content"]))
+                                t_p = dl.get("reasoning_content") or dl.get("reasoning")
+                                if t_p:
+                                    thp2.append(str(t_p))
+                            r_retry.close()
+                            text = "".join(tp2).strip()
+                            thinking = "".join(thp2).strip()
+                            stream_error = se2
+                        else:
+                            stream_error = stream_error or f"HTTP {r_retry.status_code}"
+                            r_retry.close()
+
+                if stream_error or (not text and not thinking):
+                    latency = (time.perf_counter() - t0) * 1000
+                    last_error = f"{pid}: {stream_error or 'Empty streamed response'}"
                     record_stat(False, pid, upstream_model, latency, used_fallback=(chain_idx > 0), error=last_error)
                     continue
 
-                data = r.json()
-                choice = (data.get("choices") or [{}])[0]
-                msg = choice.get("message") or {}
-                text = (msg.get("content") or "").strip()
-                thinking = (msg.get("reasoning_content") or msg.get("reasoning") or "").strip()
-                if not text and thinking:
-                    text = thinking[:1200]
+                latency = (time.perf_counter() - t0) * 1000
+                if not text:
+                    # Model spent its entire budget on thinking without producing final content
+                    last_error = f"{pid}: Model returned thinking only ({len(thinking)} chars) with empty final answer — try higher max_tokens or another model."
+                    record_stat(False, pid, upstream_model, latency, used_fallback=(chain_idx > 0), error=last_error)
+                    continue
                 record_stat(True, pid, upstream_model, latency, used_fallback=(chain_idx > 0))
                 return {
                     "ok": True,
@@ -550,9 +738,10 @@ def chat_completion(
                     "thinking": thinking,
                     "model": f"{pid}/{upstream_model}",
                     "provider": pid,
+                    "effort": effort,
                     "usedFallback": chain_idx > 0,
                     "latencyMs": round(latency, 1),
-                    "usage": data.get("usage") or {},
+                    "usage": usage_obj,
                 }
             except Exception as exc:
                 latency = (time.perf_counter() - t0) * 1000

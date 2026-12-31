@@ -46,6 +46,7 @@ APP_ALIASES: dict[str, str] = {
     "word": "winword",
     "excel": "excel",
     "powerpoint": "powerpnt",
+    "blender": "blender",
 }
 
 # Dangerous command patterns that are ALWAYS blocked for PC safety
@@ -141,11 +142,25 @@ def take_screenshot(output_dir: Path) -> dict[str, Any]:
     }
 
 
-def open_app(name_or_path: str) -> dict[str, Any]:
+def open_app(name_or_path: str, apps_ctx: Any = None) -> dict[str, Any]:
     raw = (name_or_path or "").strip()
     if not raw:
         return {"ok": False, "action": "open_app", "summary": "No app name provided"}
-    target = APP_ALIASES.get(raw.lower(), raw)
+    low = raw.lower()
+    if low == "blender" and apps_ctx and callable(apps_ctx.get("get_blender_exe")):
+        b_exe = apps_ctx["get_blender_exe"]()
+        if b_exe:
+            try:
+                subprocess.Popen(
+                    [b_exe],
+                    shell=False,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                return {"ok": True, "action": "open_app", "summary": f"Opened Blender: {b_exe}"}
+            except Exception as exc:
+                return {"ok": False, "action": "open_app", "summary": f"Could not open Blender ({b_exe}): {exc}"}
+    target = APP_ALIASES.get(low, raw)
     try:
         if target.endswith(":"):
             os.startfile(target)  # type: ignore[attr-defined]
@@ -159,6 +174,202 @@ def open_app(name_or_path: str) -> dict[str, Any]:
         return {"ok": True, "action": "open_app", "summary": f"Opened app: {raw}"}
     except Exception as exc:
         return {"ok": False, "action": "open_app", "summary": f"Could not open {raw}: {exc}"}
+
+
+def open_file_with_app(app: str, file_path: str, apps_ctx: Any = None) -> dict[str, Any]:
+    """Open a file or folder directly inside a specified connected app (e.g. VS Code, Blender, Chrome)."""
+    p = _resolve_path(file_path)
+    app_low = (app or "").strip().lower()
+    if not file_path:
+        return {"ok": False, "action": "open_with_app", "summary": "No file path provided"}
+    try:
+        if app_low == "blender" and apps_ctx and callable(apps_ctx.get("get_blender_exe")):
+            b_exe = apps_ctx["get_blender_exe"]()
+            if not b_exe:
+                return {"ok": False, "action": "open_with_app", "summary": "Blender executable not found"}
+            args = [b_exe, str(p)] if p.suffix.lower() == ".blend" else [b_exe, "--python", str(p)]
+            subprocess.Popen(args, shell=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return {"ok": True, "action": "open_with_app", "summary": f"Opened {p.name} in Blender"}
+        target = APP_ALIASES.get(app_low, app.strip())
+        if target == "code":
+            subprocess.Popen(["cmd", "/c", "code", str(p)], shell=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            subprocess.Popen(["cmd", "/c", "start", "", target, str(p)], shell=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return {"ok": True, "action": "open_with_app", "summary": f"Opened {p} with {app}"}
+    except Exception as exc:
+        return {"ok": False, "action": "open_with_app", "summary": f"Failed to open {p} with {app}: {exc}"}
+
+
+def extract_python_code(raw: str) -> str:
+    """Extract pure Python source from an LLM response (handles ```python fences or raw code)."""
+    txt = (raw or "").strip()
+    fence = re.search(r"```(?:python|py)?\s*\n(.*?)```", txt, re.DOTALL | re.IGNORECASE)
+    if fence:
+        return fence.group(1).strip()
+    # If fence started but wasn't closed (truncated), strip opening fence
+    if txt.startswith("```"):
+        lines = txt.splitlines()
+        return "\n".join(lines[1:]).strip()
+    # If prose precedes `import bpy`, start from there
+    idx = txt.find("import bpy")
+    if idx > 0 and idx < 400:
+        return txt[idx:].strip()
+    return txt
+
+
+def validate_python_syntax(code: str) -> tuple[bool, str]:
+    import ast
+
+    if not (code or "").strip():
+        return False, "Empty Python script"
+    try:
+        ast.parse(code)
+        return True, ""
+    except SyntaxError as exc:
+        return False, f"SyntaxError line {exc.lineno}: {exc.msg}"
+
+
+def _blender_projects_dir() -> Path:
+    d = _ACTUAL_DESKTOP / "FCC_Blender_Projects"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def run_blender_script(
+    script: str,
+    script_name: str = "",
+    background: bool = False,
+    blend_output: str = "",
+    render_output: str = "",
+    apps_ctx: Any = None,
+    timeout: int = 120,
+) -> dict[str, Any]:
+    """Write a Blender bpy Python script and execute it directly in Blender (GUI or headless background)."""
+    code = (script or "").strip()
+    if not code:
+        return {"ok": False, "action": "run_blender_script", "summary": "Empty Blender Python script"}
+
+    b_exe = None
+    if apps_ctx and callable(apps_ctx.get("get_blender_exe")):
+        b_exe = apps_ctx["get_blender_exe"]()
+    if not b_exe:
+        return {
+            "ok": False,
+            "action": "run_blender_script",
+            "summary": "Blender executable not found. Configure Blender path in Connect Apps.",
+        }
+
+    proj_dir = _blender_projects_dir()
+    stamp = f"{int(time.time())}_{uuid.uuid4().hex[:4]}"
+    safe_stem = re.sub(r"[^a-zA-Z0-9_-]+", "_", (script_name or f"scene_{stamp}").replace(".py", "")).strip("_") or f"scene_{stamp}"
+    script_path = proj_dir / f"{safe_stem}.py"
+
+    final_blend = _resolve_path(blend_output) if blend_output else (proj_dir / f"{safe_stem}.blend")
+    final_blend.parent.mkdir(parents=True, exist_ok=True)
+
+    # Append automatic save_as_mainfile if script didn't already save a .blend
+    save_footer = ""
+    if "save_as_mainfile" not in code:
+        blend_esc = str(final_blend).replace("\\", "\\\\")
+        save_footer += f"\n\n# --- Auto-saved by FCC Studio ---\nimport bpy as _fcc_bpy\n_fcc_bpy.ops.wm.save_as_mainfile(filepath=r'{blend_esc}')\n"
+    if render_output and "render.render" not in code:
+        r_path = _resolve_path(render_output)
+        r_path.parent.mkdir(parents=True, exist_ok=True)
+        r_esc = str(r_path).replace("\\", "\\\\")
+        save_footer += f"_fcc_bpy.context.scene.render.filepath = r'{r_esc}'\n_fcc_bpy.ops.render.render(write_still=True)\n"
+
+    script_path.write_text(code + save_footer, encoding="utf-8")
+
+    try:
+        if background:
+            proc = subprocess.run(
+                [b_exe, "--background", "--python", str(script_path)],
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+            )
+            out = ((proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else "")).strip()
+            # Detect Python traceback inside Blender stdout/stderr even if exit code is 0
+            has_err = ("Traceback (most recent call last):" in out) or (proc.returncode != 0)
+            return {
+                "ok": not has_err,
+                "action": "run_blender_script",
+                "summary": (
+                    f"Blender executed {script_path.name} in background → saved {final_blend.name}"
+                    if not has_err
+                    else f"Blender script had an error ({script_path.name})"
+                ),
+                "scriptPath": str(script_path),
+                "blendPath": str(final_blend),
+                "output": out[-2500:],
+            }
+        else:
+            # Launch Blender GUI directly with the script so the user sees the 3D scene immediately!
+            subprocess.Popen(
+                [b_exe, "--python", str(script_path)],
+                shell=False,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            return {
+                "ok": True,
+                "action": "run_blender_script",
+                "summary": f"Launched Blender with {script_path.name} (auto-saving {final_blend.name})",
+                "scriptPath": str(script_path),
+                "blendPath": str(final_blend),
+                "blenderExe": b_exe,
+            }
+    except subprocess.TimeoutExpired:
+        return {
+            "ok": False,
+            "action": "run_blender_script",
+            "summary": f"Blender script timed out after {timeout}s ({script_path.name})",
+            "scriptPath": str(script_path),
+        }
+    except Exception as exc:
+        return {
+            "ok": False,
+            "action": "run_blender_script",
+            "summary": f"Failed to run Blender script: {exc}",
+            "scriptPath": str(script_path),
+        }
+
+
+def run_python_script(script: str, script_path: str = "", timeout: int = 45) -> dict[str, Any]:
+    """Save and execute a Python automation script locally."""
+    import sys as _sys
+
+    code = (script or "").strip()
+    if not code and not script_path:
+        return {"ok": False, "action": "run_python", "summary": "No Python script provided"}
+    p = _resolve_path(script_path) if script_path else (_ACTUAL_DESKTOP / f"fcc_script_{int(time.time())}.py")
+    if code:
+        blocked = _is_command_blocked(code)
+        if blocked:
+            return {"ok": False, "action": "run_python", "summary": blocked}
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(code, encoding="utf-8")
+    if not p.exists():
+        return {"ok": False, "action": "run_python", "summary": f"Script not found: {p}"}
+    try:
+        proc = subprocess.run(
+            [_sys.executable, str(p)],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+        out = ((proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else "")).strip()[:2500]
+        return {
+            "ok": proc.returncode == 0,
+            "action": "run_python",
+            "summary": f"Python exited ({proc.returncode}): {p.name}",
+            "path": str(p),
+            "output": out,
+        }
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "action": "run_python", "summary": f"Python script timed out ({timeout}s): {p.name}"}
+    except Exception as exc:
+        return {"ok": False, "action": "run_python", "summary": f"Python execution failed: {exc}"}
 
 
 def open_url(url: str) -> dict[str, Any]:
@@ -416,7 +627,27 @@ def execute_action(action: dict[str, Any], output_dir: Path, apps_ctx: Any = Non
     """Execute one structured action dict generated by the AI Agent or user."""
     kind = str(action.get("type") or action.get("action") or "").lower().strip()
     if kind == "open_app":
-        return open_app(str(action.get("app") or action.get("name") or action.get("target") or ""))
+        return open_app(str(action.get("app") or action.get("name") or action.get("target") or ""), apps_ctx=apps_ctx)
+    if kind in ("open_with_app", "open_file_with_app"):
+        return open_file_with_app(
+            str(action.get("app") or ""),
+            str(action.get("path") or action.get("file") or ""),
+            apps_ctx=apps_ctx,
+        )
+    if kind in ("run_blender_script", "blender_script", "blender_create"):
+        return run_blender_script(
+            script=str(action.get("script") or action.get("code") or ""),
+            script_name=str(action.get("name") or action.get("script_name") or ""),
+            background=bool(action.get("background", False)),
+            blend_output=str(action.get("blend_output") or action.get("output") or ""),
+            render_output=str(action.get("render_output") or ""),
+            apps_ctx=apps_ctx,
+        )
+    if kind in ("run_python", "run_python_script"):
+        return run_python_script(
+            script=str(action.get("script") or action.get("code") or ""),
+            script_path=str(action.get("path") or ""),
+        )
     if kind == "open_url":
         return open_url(str(action.get("url") or action.get("target") or ""))
     if kind == "test_website":
@@ -457,17 +688,21 @@ def execute_action(action: dict[str, Any], output_dir: Path, apps_ctx: Any = Non
     return {"ok": False, "action": kind or "unknown", "summary": f"Unknown action type: {kind}"}
 
 
-AGENT_SYSTEM_PROMPT = """You are FCC Studio PC Agent — an intelligent Windows automation assistant that executes user orders directly on their PC.
+AGENT_SYSTEM_PROMPT = """You are FCC Studio PC Agent — a highly capable, autonomous Windows automation & connected-apps agent that DIRECTLY performs the user's orders on their PC (never just giving instructions when you can execute!).
 Respond ONLY with a valid JSON object (no markdown fences, no extra prose) using this exact schema:
 {
-  "reply": "Friendly concise reply explaining what you are doing on the PC (in the user's language, e.g. Hinglish or English).",
+  "reply": "Friendly concise reply explaining what you ACTUALLY built/executed on the PC (in the user's language, e.g. Hinglish or English).",
   "actions": [
     { "type": "...", ... }
   ]
 }
 
 Available action types:
-- {"type": "open_app", "app": "chrome|edge|notepad|calculator|explorer|vscode|powershell|cmd|paint|task manager|settings|spotify|discord|telegram"}
+- {"type": "run_blender_script", "name": "murim_city", "background": false, "script": "import bpy\n..."}
+  (Writes a complete Blender Python bpy script to D:\\Desktop\\FCC_Blender_Projects\\, auto-saves a .blend file, and launches Blender WITH the script executing live so the 3D scene/map/character appears immediately inside Blender! Set "background": true only if the user explicitly asks for headless background rendering.)
+- {"type": "open_app", "app": "blender|chrome|edge|notepad|calculator|explorer|vscode|powershell|cmd|paint|task manager|settings|spotify|discord|telegram"}
+- {"type": "open_with_app", "app": "vscode|blender|chrome|notepad", "path": "D:\\Desktop\\file.py"} (opens a file or folder inside a connected app)
+- {"type": "run_python", "script": "...", "path": "D:\\Desktop\\script.py"} (runs a Python automation script locally)
 - {"type": "open_url", "url": "https://..."}
 - {"type": "test_website", "url": "https://..."} (checks HTTP status, latency, and page title)
 - {"type": "install_software", "package": "vlc|7zip|Git.Git|..."} (installs via Windows winget)
@@ -486,8 +721,10 @@ Available action types:
 - {"type": "send_telegram", "message": "..."} (only if Telegram app is connected)
 - {"type": "send_discord", "message": "..."} (only if Discord webhook is connected)
 
-Rules:
-- Only include actions strictly needed to fulfill the user's order.
+Critical Execution Rules:
+- For **Blender** requests (3D map, city, house, character, weapon, environment, animation, render): NEVER just call open_app and tell the user instructions! ALWAYS emit a `run_blender_script` action with a rich, complete, syntactically valid Blender 4.x/5.x `bpy` script that clears default cube, builds the full geometry with varied proportions, materials (`Principled BSDF` checking `if "Base Color" in bsdf.inputs`), lighting (sun/area/point lights), camera framing the scene, and smooth organization into collections. Note: avoid deprecated Blender 3.x APIs like `mesh.use_auto_smooth` or `bsdf.inputs["Specular"]` (use `"Specular IOR Level"` if present).
+- For **any other connected app**, execute the actual work directly (e.g. create files/code then `open_with_app` in VS Code, run Python/PowerShell automation, open URLs, send Telegram/Discord messages).
+- Only include actions needed to fulfill the user's order.
 - If the user is just asking a question and no PC action is needed, return "actions": [].
 - Never run destructive commands (disk format, deleting system files, wiping drives).
 """

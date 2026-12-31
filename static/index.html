@@ -5,9 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
   <title>FCC Studio — Standalone AI Hub, Photo & Video</title>
-  <link rel="stylesheet" href="/style.css?v=7" />
+  <link rel="stylesheet" href="/tokens.css?v=1" />
+  <link rel="stylesheet" href="/motion.css?v=1" />
+  <link rel="stylesheet" href="/style.css?v=10" />
 </head>
 <body>
+  <!-- Phase 1 Foundation: Living background layers (single canvas + mesh + static film grain + route bar) -->
+  <div class="fx-bg-layer" id="fxBgLayer" aria-hidden="true">
+    <div class="fx-mesh"></div>
+    <canvas id="fxBgCanvas"></canvas>
+  </div>
+  <div class="fx-grain" aria-hidden="true"></div>
+  <div class="fx-route-bar" id="fxRouteBar" aria-hidden="true"></div>
+
   <div class="app-shell">
     <!-- Left Sidebar -->
     <aside class="sidebar" id="sidebar">
@@ -300,6 +310,8 @@
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>
                 <option value="high">High</option>
+                <option value="advanced">Advanced</option>
+                <option value="extraordinary">Extraordinary</option>
               </select>
             </label>
           </div>
@@ -409,6 +421,14 @@ claude</pre>
 
               <select class="model-select" id="modelSelect" title="Select AI model"></select>
 
+              <select class="effort-select" id="effortSelect" title="Thinking Effort">
+                <option value="low">Effort: Low</option>
+                <option value="medium" selected>Effort: Medium</option>
+                <option value="high">Effort: High</option>
+                <option value="advanced">Effort: Advanced</option>
+                <option value="extraordinary">Effort: Extraordinary</option>
+              </select>
+
               <div class="mode-switch" id="modeSwitch">
                 <button class="mode-btn active" data-mode="chat">Chat</button>
                 <button class="mode-btn" data-mode="photo">Photo</button>
@@ -508,6 +528,18 @@ claude</pre>
   <!-- Toast Notification -->
   <div class="toast hidden" id="toast"></div>
 
-  <script src="/app.js?v=12"></script>
+  <!-- FX Engine (Phase 1 Foundation — zero dependencies, declarative data-fx) -->
+  <script src="/fx/motion-prefs.js?v=1"></script>
+  <script src="/fx/pointer-engine.js?v=1"></script>
+  <script src="/fx/spotlight.js?v=1"></script>
+  <script src="/fx/magnetic.js?v=1"></script>
+  <script src="/fx/tilt.js?v=1"></script>
+  <script src="/fx/background.js?v=1"></script>
+  <script src="/fx/reveal.js?v=1"></script>
+  <script src="/fx/counters.js?v=1"></script>
+  <script src="/fx/text-effects.js?v=1"></script>
+  <script src="/fx/flip.js?v=1"></script>
+  <script src="/fx/index.js?v=1"></script>
+  <script src="/app.js?v=14"></script>
 </body>
 </html>
