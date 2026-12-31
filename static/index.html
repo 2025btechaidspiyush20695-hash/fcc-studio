@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
   <title>FCC Studio — Standalone AI Hub, Photo & Video</title>
-  <link rel="stylesheet" href="/tokens.css?v=1" />
-  <link rel="stylesheet" href="/motion.css?v=1" />
-  <link rel="stylesheet" href="/style.css?v=13" />
+  <link rel="stylesheet" href="/tokens.css?v=2" />
+  <link rel="stylesheet" href="/motion.css?v=2" />
+  <link rel="stylesheet" href="/style.css?v=18" />
+  <link rel="stylesheet" href="/fusion.css?v=3" />
 </head>
 <body>
   <!-- Phase 1 Foundation: Living background layers (single canvas + mesh + static film grain + route bar) -->
@@ -29,48 +30,49 @@
             <span class="brand-sub">Standalone v2</span>
           </div>
         </div>
-        <button class="icon-btn" id="toggleSidebarBtn" title="Toggle sidebar">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        <button class="icon-btn" id="toggleSidebarBtn" title="Toggle sidebar" data-tip="Toggle sidebar" data-fx="spotlight">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
         </button>
       </div>
 
-      <button class="new-chat-btn" id="newChatBtn">
-        <span>+</span>
-        <span>New Conversation</span>
+      <button class="new-chat-btn" id="newChatBtn" data-tip="New Conversation" data-fx="spotlight magnetic" data-mag-strength="4">
+        <span class="btn-plus" data-fx-inner>+</span>
+        <span class="nav-label">New Conversation</span>
       </button>
 
-      <nav class="side-nav">
-        <button class="nav-item active" data-view="chat" id="navChatBtn">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          <span>Studio Chat</span>
+      <nav class="side-nav" id="sideNav">
+        <span class="nav-active-pill" id="navActivePill" aria-hidden="true"></span>
+        <button class="nav-item active" data-view="chat" id="navChatBtn" data-tip="Studio Chat" data-fx="spotlight">
+          <svg class="nav-ico ico-chat" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span class="nav-label">Studio Chat</span>
         </button>
-        <button class="nav-item" data-view="studio" id="navStudioBtn">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
-          <span>Video Studio</span>
+        <button class="nav-item" data-view="studio" id="navStudioBtn" data-tip="Video Studio" data-fx="spotlight">
+          <svg class="nav-ico ico-video" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+          <span class="nav-label">Video Studio</span>
         </button>
-        <button class="nav-item" data-view="apps" id="navAppsBtn">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-          <span>Connect Apps</span>
+        <button class="nav-item" data-view="apps" id="navAppsBtn" data-tip="Connect Apps" data-fx="spotlight">
+          <svg class="nav-ico ico-apps" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span class="nav-label">Connect Apps</span>
         </button>
-        <button class="nav-item" data-view="skills" id="navSkillsBtn">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-          <span>Skills</span>
+        <button class="nav-item" data-view="skills" id="navSkillsBtn" data-tip="Skills" data-fx="spotlight">
+          <svg class="nav-ico ico-skills" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span class="nav-label">Skills</span>
         </button>
-        <button class="nav-item" data-view="providers" id="navProvidersBtn">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-          <span>Providers</span>
+        <button class="nav-item" data-view="providers" id="navProvidersBtn" data-tip="Providers" data-fx="spotlight">
+          <svg class="nav-ico ico-layers" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          <span class="nav-label">Providers</span>
         </button>
-        <button class="nav-item" data-view="routing" id="navRoutingBtn">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/></svg>
-          <span>Routing &amp; Fallback</span>
+        <button class="nav-item" data-view="routing" id="navRoutingBtn" data-tip="Routing & Fallback" data-fx="spotlight">
+          <svg class="nav-ico ico-route" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/></svg>
+          <span class="nav-label">Routing &amp; Fallback</span>
         </button>
-        <button class="nav-item" data-view="api" id="navApiBtn">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-          <span>API &amp; Integrations</span>
+        <button class="nav-item" data-view="api" id="navApiBtn" data-tip="API & Integrations" data-fx="spotlight">
+          <svg class="nav-ico ico-code" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          <span class="nav-label">API &amp; Integrations</span>
         </button>
-        <button class="nav-item" data-view="gallery" id="navGalleryBtn">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-          <span>Media Gallery</span>
+        <button class="nav-item" data-view="gallery" id="navGalleryBtn" data-tip="Media Gallery" data-fx="spotlight">
+          <svg class="nav-ico ico-gallery" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          <span class="nav-label">Media Gallery</span>
         </button>
       </nav>
 
@@ -78,28 +80,93 @@
       <div class="conv-list" id="convList"></div>
 
       <div class="sidebar-footer">
-        <button class="setup-trigger-btn" id="openSetupBtn">
-          <span>⚡</span>
-          <span>1-Click Auto Setup</span>
+        <button class="setup-trigger-btn" id="openSetupBtn" data-tip="1-Click Auto Setup" data-fx="spotlight magnetic" data-mag-strength="4">
+          <svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" data-fx-inner><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span class="nav-label">1-Click Auto Setup</span>
         </button>
-        <div class="status-pill" id="statusPill">
+        <div class="status-pill" id="statusPill" data-tip="Provider status">
           <span class="dot" id="statusDot"></span>
-          <span id="statusText">Checking providers...</span>
+          <span class="nav-label" id="statusText">Checking providers...</span>
         </div>
       </div>
     </aside>
 
+    <!-- Mobile Sidebar Scrim -->
+    <div class="sidebar-scrim hidden" id="sidebarScrim" aria-hidden="true"></div>
+
     <!-- Main Content -->
     <main class="main-area" id="mainArea">
-      <header class="topbar">
+      <header class="topbar" id="topbar">
         <div class="breadcrumb">
+          <button class="icon-btn mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Open menu">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+          </button>
           <span class="crumb-muted">FCC Studio</span>
           <span class="crumb-sep">/</span>
           <span class="crumb-active" id="activeTitle">New Conversation</span>
         </div>
         <div class="topbar-actions">
-          <span class="badge-chip" id="ffmpegChip">FFmpeg</span>
-          <span class="badge-chip chip-blue" id="standaloneChip">Standalone Gateway</span>
+          <button class="cmd-trigger-btn" id="openCmdBtn" type="button" title="Command Palette (Ctrl+K)" data-fx="spotlight">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span class="cmd-trigger-label">Search</span>
+            <kbd class="kbd-chip">Ctrl K</kbd>
+          </button>
+          <span class="badge-chip status-chip-live topbar-hide-sm" id="ffmpegChip"><span class="chip-dot"></span><span id="ffmpegChipText">FFmpeg</span></span>
+          <span class="badge-chip chip-blue status-chip-live topbar-hide-sm" id="standaloneChip"><span class="chip-dot"></span><span>Gateway :8090</span></span>
+          <div class="settings-wrap" id="settingsWrap">
+            <button class="icon-btn" id="openSettingsBtn" type="button" title="Appearance & Motion Settings" aria-haspopup="dialog" aria-expanded="false" data-fx="spotlight">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+            <div class="settings-popover hidden" id="settingsPopover" role="dialog" aria-label="Appearance & Motion Settings">
+              <div class="sp-head">
+                <span>Preferences</span>
+                <button class="sp-shortcuts-btn" id="openShortcutsBtn" type="button">Shortcuts <kbd class="kbd-chip">?</kbd></button>
+              </div>
+              <div class="sp-group">
+                <span class="sp-label">Theme</span>
+                <div class="sp-seg" id="prefThemeSeg">
+                  <button type="button" data-val="graphite">Graphite</button>
+                  <button type="button" data-val="midnight">Midnight</button>
+                  <button type="button" data-val="light">Light</button>
+                </div>
+              </div>
+              <div class="sp-group">
+                <span class="sp-label">Accent</span>
+                <div class="sp-swatches" id="prefAccentRow">
+                  <button type="button" class="swatch" data-val="indigo" title="Indigo" aria-label="Indigo accent"></button>
+                  <button type="button" class="swatch" data-val="slate" title="Slate" aria-label="Slate accent"></button>
+                  <button type="button" class="swatch" data-val="sage" title="Sage" aria-label="Sage accent"></button>
+                  <button type="button" class="swatch" data-val="amber" title="Amber" aria-label="Amber accent"></button>
+                </div>
+              </div>
+              <div class="sp-group">
+                <span class="sp-label">Motion</span>
+                <div class="sp-seg" id="prefMotionSeg">
+                  <button type="button" data-val="full">Full</button>
+                  <button type="button" data-val="reduced">Reduced</button>
+                  <button type="button" data-val="off">Off</button>
+                </div>
+              </div>
+              <div class="sp-group">
+                <span class="sp-label">Density</span>
+                <div class="sp-seg" id="prefDensitySeg">
+                  <button type="button" data-val="comfortable">Comfortable</button>
+                  <button type="button" data-val="compact">Compact</button>
+                </div>
+              </div>
+              <div class="sp-row">
+                <span class="sp-label">Ambient Background</span>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="prefAmbientToggle" checked />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="sp-group">
+                <span class="sp-label">Your Name (greeting)</span>
+                <input type="text" class="sp-input" id="prefUserName" placeholder="e.g. Piyush" maxlength="32" />
+              </div>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -129,7 +196,7 @@
       <section class="panel-view hidden" id="studioView">
         <div class="panel-header">
           <div>
-            <h2>🎬 AI Cinematic Video Studio</h2>
+            <h2 class="head-with-ico"><svg class="ui-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg><span>AI Cinematic Video Studio</span></h2>
             <p>Full multi-scene film pipeline: Story Director → Environments → Full-Body Animated Characters → Emotional Voices → Ambience/SFX/Music → FFprobe QC.</p>
           </div>
           <span class="badge-chip">Hybrid Local + AI</span>
@@ -140,8 +207,8 @@
             <h3>Story / Script</h3>
             <span class="badge-chip" id="studioActiveSkillsChip">Active Skills: ...</span>
           </div>
-          <textarea id="studioScript" rows="4" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--border-strong);background:#0f1016;color:var(--text);font-family:inherit;font-size:13.5px;resize:vertical;" placeholder="Write your story idea or full script (e.g. Create a 90-second cinematic animated Hindi story about a young man who enters a mysterious village at sunset...)"></textarea>
-          <div class="routing-grid" style="margin-top:8px;">
+          <textarea id="studioScript" class="studio-textarea" rows="4" placeholder="Write your story idea or full script (e.g. Create a 90-second cinematic animated Hindi story about a young man who enters a mysterious village at sunset...)"></textarea>
+          <div class="routing-grid mt-2">
             <label class="field-group">
               <span>Target Duration (Strict)</span>
               <select id="studioDuration">
@@ -181,24 +248,24 @@
               </select>
             </label>
           </div>
-          <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px;">
-            <button class="setup-run-btn" id="studioRenderBtn">🎬 Produce Cinematic Video</button>
+          <div class="row-end">
+            <button class="setup-run-btn btn-with-ico" id="studioRenderBtn" data-fx="magnetic" data-mag-strength="4"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Produce Cinematic Video</span></button>
           </div>
-          <div id="studioProgressWrap" class="hidden" style="margin-top:8px;">
-            <div style="font-size:12.5px;color:#9dbbff;margin-bottom:5px;" id="studioProgressText">Preparing...</div>
-            <div style="height:6px;border-radius:999px;background:rgba(255,255,255,0.1);overflow:hidden;">
-              <div id="studioProgressBar" style="height:100%;width:15%;background:linear-gradient(90deg,#5b8cff,#a78bfa);transition:width 0.3s ease;"></div>
+          <div id="studioProgressWrap" class="hidden mt-2">
+            <div class="studio-progress-text" id="studioProgressText">Preparing...</div>
+            <div class="studio-progress-track">
+              <div class="studio-progress-fill" id="studioProgressBar"></div>
             </div>
           </div>
         </div>
 
         <div class="settings-card hidden" id="studioResultCard">
           <h3>Final Production &amp; QC Report</h3>
-          <video id="studioPreviewVideo" controls style="width:100%;max-height:460px;border-radius:12px;background:#090b12;"></video>
-          <div id="studioQcBox" class="recent-list" style="margin-top:8px;"></div>
-          <div style="display:flex;justify-content:flex-end;gap:10px;">
-            <a id="studioSrtLink" class="pill-btn hidden" style="text-decoration:none;">📝 Download SRT</a>
-            <a id="studioDownloadLink" class="setup-run-btn" style="text-decoration:none;">⬇ Export MP4</a>
+          <video id="studioPreviewVideo" class="studio-preview-video" controls></video>
+          <div id="studioQcBox" class="recent-list mt-2"></div>
+          <div class="row-end">
+            <a id="studioSrtLink" class="pill-btn btn-with-ico hidden no-underline"><svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>Download SRT</span></a>
+            <a id="studioDownloadLink" class="setup-run-btn btn-with-ico no-underline"><svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Export MP4</span></a>
           </div>
         </div>
 
@@ -207,13 +274,13 @@
             <h3>Mode B: Realistic Human Video (Optional Cloud API)</h3>
             <span class="badge-chip" id="realisticStatusChip">Checking...</span>
           </div>
-          <p style="font-size:12.5px;color:var(--text-muted);margin:0;">Local Intel Iris Xe cannot run realistic video diffusion locally. Add a <strong>Fal.ai</strong> (~$0.08/s) or <strong>Replicate</strong> (~$0.07/s) key to enable true photorealistic human video generation.</p>
-          <div class="fallback-add-row" style="margin-top:8px;">
-            <select id="realisticProviderSel" style="padding:8px 10px;border-radius:9px;border:1px solid var(--border-strong);background:#0f1016;color:var(--text);font-size:13px;">
+          <p class="muted-hint">Local Intel Iris Xe cannot run realistic video diffusion locally. Add a <strong>Fal.ai</strong> (~$0.08/s) or <strong>Replicate</strong> (~$0.07/s) key to enable true photorealistic human video generation.</p>
+          <div class="fallback-add-row mt-2">
+            <select id="realisticProviderSel" class="studio-select">
               <option value="fal">Fal.ai (FAL_KEY)</option>
               <option value="replicate">Replicate (REPLICATE_API_TOKEN)</option>
             </select>
-            <input type="password" id="realisticApiKey" placeholder="Paste API key (stored locally in data/config.json)..." style="flex:1;min-width:220px;padding:8px 12px;border-radius:9px;border:1px solid var(--border-strong);background:#0f1016;color:var(--text);font-size:13px;" />
+            <input type="password" id="realisticApiKey" class="studio-input" placeholder="Paste API key (stored locally in data/config.json)..." />
             <button class="pill-btn" id="saveRealisticKeyBtn">Save Key</button>
           </div>
         </div>
@@ -231,7 +298,7 @@
       <section class="panel-view hidden" id="appsView">
         <div class="panel-header">
           <div>
-            <h2>🔌 Connect Apps</h2>
+            <h2 class="head-with-ico"><svg class="ui-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>Connect Apps</span></h2>
             <p>Connect Windows apps and cloud bots (Telegram, Discord, GitHub, Webhooks) so FCC Studio Agent can use them directly.</p>
           </div>
           <button class="pill-btn" id="refreshAppsBtn">Refresh</button>
@@ -243,7 +310,7 @@
       <section class="panel-view hidden" id="skillsView">
         <div class="panel-header">
           <div>
-            <h2>✨ Skills Library</h2>
+            <h2 class="head-with-ico"><svg class="ui-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span>Skills Library</span></h2>
             <p>Toggle built-in skills ON/OFF, or create a brand-new skill with just a Name &amp; Description — AI builds the entire skill automatically. You can also say <code>new skill banao Name - Description</code> in Chat!</p>
           </div>
           <button class="pill-btn" id="refreshSkillsBtn">Refresh</button>
@@ -259,14 +326,26 @@
               <span>Description (kya kaam karegi?)</span>
               <input type="text" id="newSkillDesc" placeholder="e.g. Hinglish viral reels captions, hashtags aur CTA likhna" />
             </label>
-            <button class="setup-run-btn" id="createSkillBtn" style="align-self:end;">✨ Generate Skill</button>
+            <button class="setup-run-btn btn-with-ico self-end" id="createSkillBtn" data-fx="magnetic" data-mag-strength="4"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span>Generate Skill</span></button>
           </div>
         </div>
         <div class="settings-card">
           <h3>Import Skill from GitHub Repo</h3>
           <div class="fallback-add-row">
-            <input type="text" id="githubSkillUrl" placeholder="Paste https://github.com/owner/repo or raw SKILL.md URL..." style="flex:1;min-width:260px;padding:9px 12px;border-radius:9px;border:1px solid var(--border-strong);background:#0f1016;color:var(--text);font-size:13px;" />
-            <button class="setup-run-btn" id="importGithubSkillBtn">📦 Import Repo</button>
+            <input type="text" id="githubSkillUrl" class="studio-input" placeholder="Paste https://github.com/owner/repo or raw SKILL.md URL..." />
+            <button class="setup-run-btn btn-with-ico" id="importGithubSkillBtn" data-fx="magnetic" data-mag-strength="4"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg><span>Import Repo</span></button>
+          </div>
+        </div>
+        <div class="skills-toolbar">
+          <div class="skills-search-wrap">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="skillsSearchInput" placeholder="Search skills by name, tag, or description..." autocomplete="off" />
+          </div>
+          <div class="skills-filter-chips" id="skillsFilterChips">
+            <button type="button" class="filter-chip is-active" data-filter="all">All</button>
+            <button type="button" class="filter-chip" data-filter="active">Active</button>
+            <button type="button" class="filter-chip" data-filter="builtin">Built-in</button>
+            <button type="button" class="filter-chip" data-filter="custom">Custom</button>
           </div>
         </div>
         <div class="skills-grid" id="skillsGrid"></div>
@@ -326,6 +405,12 @@
               </select>
             </label>
           </div>
+        </div>
+
+        <div class="settings-card">
+          <h3>Live Routing Flow</h3>
+          <p class="card-sub">Visual path showing your primary model and automatic fallback chain.</p>
+          <div class="routing-flow" id="routingFlowDiagram"></div>
         </div>
 
         <div class="settings-card">
@@ -393,6 +478,11 @@ claude</pre>
       </section>
 
       <!-- Floating Bottom Composer (Antigravity starlight style) -->
+      <!-- Floating Composer -->
+      <button class="jump-latest-btn hidden" id="jumpLatestBtn" type="button" data-fx="spotlight">
+        <svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+        <span>Jump to latest</span>
+      </button>
       <div class="composer-wrap" id="composerWrap">
         <div class="star-glow"></div>
         <div class="composer-box">
@@ -430,17 +520,37 @@ claude</pre>
               <input type="file" id="fileInput" multiple accept="image/*,video/*" hidden />
               <button class="composer-icon-btn" id="uploadBtn" title="Upload photo or video">+</button>
 
-              <select class="model-select" id="modelSelect" title="Select AI model"></select>
+              <select class="model-select hidden" id="modelSelect" title="Select AI model"></select>
+              <div class="picker-wrap" id="modelPickerWrap">
+                <button class="picker-trigger" id="modelPickerBtn" type="button" aria-haspopup="listbox" aria-expanded="false" data-fx="spotlight">
+                  <span class="picker-prov-dot"></span>
+                  <span class="picker-label" id="modelPickerLabel">Select model</span>
+                  <svg class="picker-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div class="picker-popover hidden" id="modelPopover" role="listbox" aria-label="AI Models">
+                  <input type="text" class="picker-search" id="modelSearchInput" placeholder="Search models..." autocomplete="off" />
+                  <div class="picker-list" id="modelPopoverList"></div>
+                </div>
+              </div>
 
-              <select class="effort-select" id="effortSelect" title="Thinking Effort">
+              <select class="effort-select hidden" id="effortSelect" title="Thinking Effort">
                 <option value="low">Effort: Low</option>
                 <option value="medium" selected>Effort: Medium</option>
                 <option value="high">Effort: High</option>
                 <option value="advanced">Effort: Advanced</option>
                 <option value="extraordinary">Effort: Extraordinary</option>
               </select>
+              <div class="picker-wrap" id="effortPickerWrap">
+                <button class="picker-trigger effort-trigger" id="effortPickerBtn" type="button" aria-haspopup="listbox" aria-expanded="false" data-fx="spotlight">
+                  <span class="effort-bars" id="effortBtnBars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                  <span class="picker-label" id="effortPickerLabel">Medium</span>
+                  <svg class="picker-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div class="picker-popover effort-popover hidden" id="effortPopover" role="listbox" aria-label="Thinking Effort"></div>
+              </div>
 
               <div class="mode-switch" id="modeSwitch">
+                <span class="mode-pill" id="modePill" aria-hidden="true"></span>
                 <button class="mode-btn active" data-mode="chat">Chat</button>
                 <button class="mode-btn" data-mode="photo">Photo</button>
                 <button class="mode-btn" data-mode="video">Video</button>
@@ -486,7 +596,7 @@ claude</pre>
     <div class="setup-modal">
       <div class="setup-modal-head">
         <div>
-          <h3>⚡ 1-Click Standalone Auto Setup</h3>
+          <h3 class="head-with-ico"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>1-Click Standalone Auto Setup</span></h3>
           <p>Choose any free provider, paste your API key (no key needed for Ollama), and click <strong>Auto Setup Now</strong>. Zero external FCC installation needed!</p>
         </div>
         <button class="icon-btn" id="closeSetupBtn" title="Close">×</button>
@@ -537,6 +647,42 @@ claude</pre>
     </div>
   </div>
 
+  <!-- Command Palette (Ctrl+K / Cmd+K) -->
+  <div class="modal-backdrop hidden" id="cmdModal" role="dialog" aria-modal="true" aria-label="Command Palette">
+    <div class="cmd-modal">
+      <div class="cmd-head">
+        <svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="cmdInput" placeholder="Jump to page, conversation, model, or action..." autocomplete="off" />
+        <kbd class="kbd-chip">Esc</kbd>
+      </div>
+      <div class="cmd-list" id="cmdList" role="listbox"></div>
+      <div class="cmd-foot">
+        <span><kbd class="kbd-chip">↑↓</kbd> Navigate</span>
+        <span><kbd class="kbd-chip">↵</kbd> Select</span>
+        <span><kbd class="kbd-chip">?</kbd> Shortcuts</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <div class="modal-backdrop hidden" id="shortcutsModal" role="dialog" aria-modal="true" aria-label="Keyboard Shortcuts">
+    <div class="setup-modal shortcuts-modal">
+      <div class="setup-modal-head">
+        <h3>Keyboard Shortcuts</h3>
+        <button class="icon-btn" id="closeShortcutsBtn" type="button" title="Close">×</button>
+      </div>
+      <div class="shortcut-list">
+        <div class="shortcut-row"><span>Command Palette</span><kbd class="kbd-chip">Ctrl + K</kbd></div>
+        <div class="shortcut-row"><span>New Conversation</span><kbd class="kbd-chip">Ctrl + Shift + N</kbd></div>
+        <div class="shortcut-row"><span>Toggle Sidebar Rail</span><kbd class="kbd-chip">Ctrl + B</kbd></div>
+        <div class="shortcut-row"><span>Send Message</span><kbd class="kbd-chip">Enter</kbd></div>
+        <div class="shortcut-row"><span>New Line in Composer</span><kbd class="kbd-chip">Shift + Enter</kbd></div>
+        <div class="shortcut-row"><span>Close Popover / Modal</span><kbd class="kbd-chip">Esc</kbd></div>
+        <div class="shortcut-row"><span>Show Shortcuts</span><kbd class="kbd-chip">?</kbd></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div class="toast hidden" id="toast"></div>
 
@@ -546,12 +692,13 @@ claude</pre>
   <script src="/fx/spotlight.js?v=1"></script>
   <script src="/fx/magnetic.js?v=1"></script>
   <script src="/fx/tilt.js?v=1"></script>
-  <script src="/fx/background.js?v=1"></script>
+  <script src="/fx/background.js?v=2"></script>
   <script src="/fx/reveal.js?v=1"></script>
   <script src="/fx/counters.js?v=1"></script>
   <script src="/fx/text-effects.js?v=1"></script>
   <script src="/fx/flip.js?v=1"></script>
+  <script src="/fx/custom-select.js?v=1"></script>
   <script src="/fx/index.js?v=1"></script>
-  <script src="/app.js?v=17"></script>
+  <script src="/app.js?v=24"></script>
 </body>
 </html>

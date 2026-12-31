@@ -1,0 +1,641 @@
+/* ==========================================================================
+   FCC Studio v2 — FUTURISTIC FUSION Layer (AI Command Center)
+   Loaded after style.css to elevate EVERY view, dropdown, border, button,
+   code block, modal, and interactive control into a cohesive violet + cyan
+   glassmorphic AI workstation.
+   ========================================================================== */
+
+/* --- 1. Aurora Animated Mesh Enhancement --- */
+.fx-mesh::before {
+  background:
+    radial-gradient(46% 42% at 22% 18%, rgba(139, 92, 246, 0.24), transparent 68%),
+    radial-gradient(44% 40% at 82% 76%, rgba(34, 211, 238, 0.16), transparent 68%),
+    radial-gradient(38% 36% at 54% 12%, rgba(59, 130, 246, 0.14), transparent 70%);
+}
+.fx-mesh::after {
+  background:
+    radial-gradient(40% 38% at 76% 20%, rgba(167, 139, 250, 0.14), transparent 70%),
+    radial-gradient(42% 40% at 18% 82%, rgba(34, 211, 238, 0.12), transparent 70%);
+}
+[data-theme="light"] .fx-mesh::before {
+  background:
+    radial-gradient(46% 42% at 22% 18%, rgba(139, 92, 246, 0.10), transparent 68%),
+    radial-gradient(44% 40% at 82% 76%, rgba(34, 211, 238, 0.09), transparent 68%);
+}
+[data-theme="light"] .fx-mesh::after {
+  background:
+    radial-gradient(40% 38% at 76% 20%, rgba(99, 102, 241, 0.08), transparent 70%);
+}
+
+/* --- 2. Brand Mark & Hero Logo Tile (Futuristic Violet -> Cyan Prism) --- */
+.brand-mark,
+.empty-logo {
+  background: var(--accent-grad) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 22px rgba(99, 102, 241, 0.26) !important;
+}
+.hero-orbit-ring {
+  stroke: url(#fccOrbitGrad) !important;
+}
+.hero-title {
+  background: linear-gradient(180deg, var(--ink-100) 0%, var(--ink-200) 70%, rgba(167, 139, 250, 0.9) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.hero-title .hero-word {
+  background: inherit;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+[data-theme="light"] .hero-title {
+  background: linear-gradient(180deg, #111626 0%, #3730a3 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.hero-greeting {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-default);
+  background: var(--surface-glass-2);
+  color: var(--ink-200);
+}
+.hero-greeting::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-cyan);
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.55);
+}
+
+/* --- 3. Sidebar & Active Nav Indicator --- */
+.sidebar {
+  background: var(--surface-glass-1);
+  border-right: 1px solid var(--line-subtle);
+}
+.nav-active-pill {
+  background: var(--accent-grad-soft);
+  border-color: var(--accent-line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.nav-active-pill::before {
+  background: var(--accent-grad);
+}
+.new-chat-btn {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.14), rgba(34, 211, 238, 0.08));
+  border-color: var(--accent-line);
+}
+.new-chat-btn:hover {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.24), rgba(34, 211, 238, 0.14));
+  border-color: rgba(139, 92, 246, 0.62);
+}
+.setup-trigger-btn,
+.setup-run-btn {
+  background: var(--accent-grad) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 18px rgba(99, 102, 241, 0.24) !important;
+}
+.setup-trigger-btn:hover,
+.setup-run-btn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.dot.ok {
+  background: var(--status-ok);
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.48);
+}
+
+/* --- 4. Glassmorphic Floating Composer + Animated Gradient Border on Focus --- */
+@property --fcc-border-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+.composer-box {
+  background: var(--surface-glass-3);
+  border: 1px solid var(--line-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 18px 46px rgba(0, 0, 0, 0.46);
+  position: relative;
+}
+.composer-box::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.25px;
+  background: conic-gradient(
+    from var(--fcc-border-angle),
+    rgba(139, 92, 246, 0.72),
+    rgba(34, 211, 238, 0.65),
+    rgba(99, 102, 241, 0.35),
+    rgba(139, 92, 246, 0.72)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 280ms var(--ease-standard);
+  animation: fccBorderSpin 6s linear infinite;
+}
+.composer-box:focus-within::before { opacity: 1; }
+@keyframes fccBorderSpin {
+  to { --fcc-border-angle: 360deg; }
+}
+.composer-box:focus-within {
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 20px 52px rgba(0, 0, 0, 0.52), 0 0 24px rgba(139, 92, 246, 0.14);
+}
+.send-btn:not(.is-stop) {
+  background: var(--accent-grad) !important;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.34);
+}
+.mode-pill {
+  background: var(--accent-grad-soft);
+  border-color: var(--accent-line);
+}
+.computer-toggle.active {
+  background: var(--status-ok-bg);
+  border-color: var(--status-ok-line);
+  color: var(--status-ok);
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.14);
+}
+.computer-toggle.active .comp-dot {
+  box-shadow: 0 0 7px rgba(52, 211, 153, 0.65);
+}
+
+/* --- 5. Chat Bubbles, Thinking & Syntax Highlighted Code --- */
+.msg-row.user .msg-bubble {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.16), rgba(34, 211, 238, 0.08));
+  border: 1px solid rgba(139, 92, 246, 0.28);
+  box-shadow: var(--shadow-xs);
+}
+.thinking-details {
+  background: rgba(139, 92, 246, 0.06);
+  border-color: rgba(139, 92, 246, 0.24);
+}
+.thinking-details summary { color: #c4b5fd; }
+[data-theme="light"] .thinking-details summary { color: #6d28d9; }
+
+/* Syntax Highlighting Tokens (lightweight zero-dep highlighter) */
+.tok-kw  { color: #c084fc; font-weight: 500; }
+.tok-str { color: #67e8f9; }
+.tok-com { color: #64748b; font-style: italic; }
+.tok-num { color: #fbbf24; }
+.tok-fn  { color: #93c5fd; }
+[data-theme="light"] .tok-kw  { color: #7c3aed; }
+[data-theme="light"] .tok-str { color: #0e7490; }
+[data-theme="light"] .tok-com { color: #64748b; }
+[data-theme="light"] .tok-num { color: #b45309; }
+[data-theme="light"] .tok-fn  { color: #1d4ed8; }
+
+.studio-progress-fill {
+  background: var(--accent-grad) !important;
+}
+
+/* --- 6. Universal Custom Glass Dropdown (.cs-*) — Replaces ALL Native <select> --- */
+.cs-native-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}
+.cs-wrap {
+  position: relative;
+  display: inline-flex;
+  width: 100%;
+  min-width: 120px;
+}
+.cs-wrap.cs-compact { width: auto; min-width: 150px; }
+.opt-group .cs-wrap { width: auto; min-width: 132px; }
+.fallback-add-row .cs-wrap { flex: 1; min-width: 220px; }
+
+.cs-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-default);
+  background: var(--surface-glass-2);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--ink-100);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms var(--ease-standard), background-color 160ms var(--ease-standard), box-shadow 160ms var(--ease-standard);
+}
+.cs-trigger:hover {
+  background: var(--surface-3);
+  border-color: var(--line-strong);
+}
+.cs-wrap.is-open .cs-trigger {
+  border-color: var(--accent-line);
+  background: var(--surface-3);
+  box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.14);
+}
+.cs-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.cs-chev {
+  flex-shrink: 0;
+  color: var(--ink-400);
+  transition: transform 200ms var(--ease-spring), color 160ms var(--ease-standard);
+}
+.cs-wrap.is-open .cs-chev {
+  transform: rotate(180deg);
+  color: var(--accent-cyan);
+}
+.cs-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 100%;
+  max-height: 250px;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background: var(--surface-glass-3);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  z-index: 160;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transform-origin: top center;
+  animation: csMenuIn 170ms var(--ease-enter) both;
+}
+.cs-menu.is-flip-up {
+  top: auto;
+  bottom: calc(100% + 6px);
+  transform-origin: bottom center;
+}
+@keyframes csMenuIn {
+  from { opacity: 0; transform: translate3d(0, -5px, 0) scale(0.97); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.cs-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-200);
+  font-family: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease-standard), color 120ms var(--ease-standard);
+}
+.cs-option:hover,
+.cs-option.is-hover {
+  background: var(--highlight-surface);
+  color: var(--ink-100);
+}
+.cs-option.is-selected {
+  background: var(--accent-grad-soft);
+  border-color: var(--accent-line);
+  color: var(--accent-ink);
+}
+.cs-opt-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.cs-check { color: var(--accent-cyan); flex-shrink: 0; }
+
+/* --- 7. Cards, Panels, Skills Search Bar & Routing Flow Diagram --- */
+.provider-card,
+.skill-card,
+.settings-card,
+.starter-card,
+.stat-tile,
+.gallery-item {
+  background: var(--surface-glass-2);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-color: var(--line-default);
+}
+.provider-card:hover,
+.skill-card:hover,
+.starter-card:hover,
+.gallery-item:hover {
+  border-color: var(--accent-line);
+}
+.starter-tag { color: var(--accent-cyan); }
+
+/* Skills Filter / Search Toolbar */
+.skills-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.skills-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 220px;
+  max-width: 380px;
+}
+.skills-search-wrap svg {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink-400);
+  pointer-events: none;
+}
+.skills-search-wrap input {
+  width: 100%;
+  padding: 8px 12px 8px 34px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-default);
+  background: var(--surface-glass-2);
+  color: var(--ink-100);
+  font-family: inherit;
+  font-size: 12.5px;
+}
+.skills-filter-chips {
+  display: inline-flex;
+  gap: 6px;
+}
+.filter-chip {
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-default);
+  background: var(--highlight-surface);
+  color: var(--ink-300);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-standard), border-color 140ms var(--ease-standard), color 140ms var(--ease-standard);
+}
+.filter-chip:hover { color: var(--ink-100); border-color: var(--line-strong); }
+.filter-chip.is-active {
+  background: var(--accent-grad-soft);
+  border-color: var(--accent-line);
+  color: var(--accent-ink);
+}
+
+/* Visual Routing Flow Diagram */
+.routing-flow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 12px 4px 4px;
+}
+.rf-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-default);
+  background: var(--surface-1);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-200);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.rf-node.is-primary {
+  border-color: var(--accent-line);
+  background: var(--accent-grad-soft);
+  color: var(--accent-ink);
+}
+.rf-node-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-cyan);
+}
+.rf-edge {
+  width: 34px;
+  height: 2px;
+  flex-shrink: 0;
+  background: repeating-linear-gradient(90deg, var(--accent-line) 0 5px, transparent 5px 10px);
+  background-size: 20px 2px;
+  animation: rfDash 1.4s linear infinite;
+}
+@keyframes rfDash {
+  from { background-position: 0 0; }
+  to   { background-position: 20px 0; }
+}
+
+/* --- 8. Topbar, Status Pills & Modals --- */
+.topbar {
+  background: var(--surface-glass-1);
+  border-bottom: 1px solid var(--line-subtle);
+}
+.chip-blue {
+  background: var(--accent-cyan-soft);
+  border-color: var(--accent-cyan-line);
+  color: var(--accent-cyan);
+}
+.fx-route-bar {
+  background: var(--accent-grad) !important;
+  height: 2px !important;
+}
+.toast::after {
+  background: var(--accent-grad) !important;
+}
+.working-label {
+  background: linear-gradient(90deg, var(--ink-400) 0%, var(--accent-cyan) 44%, #c4b5fd 56%, var(--ink-400) 100%);
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.voice-live-btn {
+  background: var(--accent-grad) !important;
+  color: #fff !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
+}
+.voice-live-btn svg line { stroke: #fff !important; }
+.voice-live-btn svg path { fill: #fff !important; }
+.drop-card {
+  border: 1.5px dashed var(--accent-cyan-line);
+  background: var(--surface-glass-3);
+}
+.drop-icon { color: var(--accent-cyan); }
+
+/* --- Fix 1: Guarantee visibility under Reduced / Off Motion --- */
+[data-motion="off"] .hero-greeting,
+[data-motion="off"] .hero-logo-stage,
+[data-motion="off"] .hero-word,
+[data-motion="off"] .hero-sub,
+[data-motion="off"] .hero-ticker,
+[data-motion="off"] .starter-card,
+[data-motion="off"] .provider-marquee,
+[data-motion="off"] .fx-reveal {
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+}
+[data-motion="reduced"] .hero-greeting,
+[data-motion="reduced"] .hero-logo-stage,
+[data-motion="reduced"] .hero-word,
+[data-motion="reduced"] .hero-sub,
+[data-motion="reduced"] .hero-ticker,
+[data-motion="reduced"] .starter-card,
+[data-motion="reduced"] .provider-marquee,
+[data-motion="reduced"] .fx-reveal {
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+}
+
+/* --- Fix 2: Make Hero elements visible by default (use `backwards` fill-mode!) --- */
+.hero-greeting,
+.hero-word,
+.hero-sub,
+.hero-ticker,
+.starter-card,
+.provider-marquee {
+  opacity: 1;
+}
+.hero-greeting { animation: ffFadeUp 420ms var(--ease-enter) 60ms backwards; }
+.hero-word     { animation: ffWordIn 540ms var(--ease-enter) var(--w-delay, 0ms) backwards; }
+.hero-sub      { animation: ffFadeUp 460ms var(--ease-enter) 260ms backwards; }
+.hero-ticker   { animation: ffFadeUp 420ms var(--ease-enter) 340ms backwards; }
+.starter-card  { animation: ffFadeUp 460ms var(--ease-enter) var(--c-delay, 380ms) backwards; }
+.provider-marquee { animation: ffFadeUp 480ms var(--ease-enter) 560ms backwards; }
+@keyframes ffFadeUp {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes ffWordIn {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); filter: blur(6px); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-greeting,
+  .hero-logo-stage,
+  .hero-word,
+  .hero-sub,
+  .hero-ticker,
+  .starter-card,
+  .provider-marquee,
+  .fx-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    animation: none !important;
+  }
+}
+
+/* --- Fix 3: Stacking Contexts + Solid High-Contrast Glass on ALL Popovers/Menus --- */
+.topbar {
+  position: relative;
+  z-index: 600;
+}
+.chat-stream,
+.panel-view {
+  position: relative;
+  z-index: 1;
+}
+.composer-wrap {
+  z-index: 40;
+}
+.settings-wrap {
+  position: relative;
+  z-index: 620;
+}
+.settings-popover {
+  position: fixed;
+  top: 56px;
+  right: 16px;
+  z-index: 700;
+  background: rgba(11, 15, 27, 0.97);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(168, 186, 255, 0.24);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(139, 92, 246, 0.12);
+}
+[data-theme="light"] .settings-popover {
+  background: rgba(255, 255, 255, 0.98);
+  border-color: rgba(17, 22, 38, 0.16);
+  box-shadow: 0 18px 44px rgba(17, 22, 38, 0.18);
+}
+.cs-menu,
+.picker-popover,
+.minimap-preview {
+  background: rgba(11, 15, 27, 0.97);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-color: rgba(168, 186, 255, 0.22);
+}
+[data-theme="light"] .cs-menu,
+[data-theme="light"] .picker-popover,
+[data-theme="light"] .minimap-preview {
+  background: rgba(255, 255, 255, 0.98);
+  border-color: rgba(17, 22, 38, 0.16);
+}
+.settings-card {
+  position: relative;
+  z-index: 1;
+}
+.settings-card:has(.cs-wrap.is-open),
+.panel-view .cs-wrap.is-open,
+.media-options:has(.cs-wrap.is-open) {
+  position: relative;
+  z-index: 500;
+}
+.cs-menu {
+  z-index: 520;
+}
+
+/* --- Fix 4: Topbar Badge Wrapping, Routing Flow Wrapping & Tablet/Narrow Polish --- */
+.topbar-actions { flex-shrink: 0; white-space: nowrap; }
+.badge-chip, .cmd-trigger-btn { white-space: nowrap; flex-shrink: 0; }
+.routing-flow {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+.empty-state {
+  padding-bottom: 12px;
+}
+@media (max-width: 1024px) {
+  .topbar-hide-sm { display: none; }
+  .cmd-trigger-label, .cmd-trigger-btn .kbd-chip { display: none; }
+  .cmd-trigger-btn { padding: 0 9px; }
+  .chat-stream { padding: 20px 22px 190px 42px; }
+  .starter-grid { max-width: 100%; }
+  .picker-trigger { max-width: 180px; }
+}
+
+/* --- 9. Responsive Overflow Protection --- */
+html, body, .app-shell, .main-area { max-width: 100vw; overflow-x: hidden; }
+.panel-view > * { min-width: 0; }
+.settings-card, .provider-card, .skill-card { min-width: 0; }

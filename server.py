@@ -36,6 +36,7 @@ from apps_manager import (
 )
 from agent_engine import execute_agent_task, execute_blender_task
 from media_engine import generate_photo_png, generate_video_mp4
+from image_gen import generate_real_image
 from cinematic_engine import render_cinematic_film
 from film_orchestrator import PRODUCTION_MODES, get_model_orchestration_plan, run_autonomous_production
 from production_memory import ProductionMemory
@@ -1138,11 +1139,45 @@ class FCCStudioHandler(BaseHTTPRequestHandler):
                     if att.get("kind") == "image" and str(att.get("url", "")).startswith("/uploads/")
                 ]
                 ref_images = [p for p in ref_images if p.exists()]
-                brief = build_image_brief_with_llm(cfg, prompt, model, style)
                 out_name = f"photo_{int(time.time())}_{uuid.uuid4().hex[:6]}.png"
+                out_path = OUTPUT_DIR / out_name
+                use_poster = bool(body.get("posterMode", False)) or bool(
+                    re.search(r"\b(poster|thumbnail|banner|cover\s+art|graphic\s+card|title\s+card|infographic)\b", prompt.lower())
+                    and ref_images
+                )
+                if not use_poster:
+                    gen = generate_real_image(
+                        cfg=cfg,
+                        prompt=prompt,
+                        out_path=out_path,
+                        aspect=aspect,
+                        style=style,
+                        model=model,
+                    )
+                    if gen.get("ok"):
+                        self._send_json(
+                            200,
+                            {
+                                "url": f"/outputs/{out_name}",
+                                "name": out_name,
+                                "kind": "image",
+                                "provider": gen.get("provider"),
+                                "width": gen.get("width"),
+                                "height": gen.get("height"),
+                                "promptUsed": gen.get("promptUsed"),
+                                "latencyMs": gen.get("latencyMs"),
+                                "brief": {"headline": prompt[:60]},
+                                "model": gen.get("provider") or model,
+                            },
+                        )
+                        return
+                    self._send_json(502, {"error": gen.get("error", "Real AI image generation failed")})
+                    return
+
+                brief = build_image_brief_with_llm(cfg, prompt, model, style)
                 generate_photo_png(
                     brief=brief,
-                    out_path=OUTPUT_DIR / out_name,
+                    out_path=out_path,
                     aspect=aspect,
                     style=style,
                     ref_image=ref_images[0] if ref_images else None,

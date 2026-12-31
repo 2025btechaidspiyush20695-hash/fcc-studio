@@ -59,7 +59,11 @@ const els = {
   statusDot: document.getElementById("statusDot"),
   statusText: document.getElementById("statusText"),
   activeTitle: document.getElementById("activeTitle"),
+  topbar: document.getElementById("topbar"),
+  sideNav: document.getElementById("sideNav"),
+  navActivePill: document.getElementById("navActivePill"),
   ffmpegChip: document.getElementById("ffmpegChip"),
+  ffmpegChipText: document.getElementById("ffmpegChipText"),
   chatStream: document.getElementById("chatStream"),
   msgMinimap: document.getElementById("msgMinimap"),
   minimapPreview: document.getElementById("minimapPreview"),
@@ -72,6 +76,9 @@ const els = {
   refreshAppsBtn: document.getElementById("refreshAppsBtn"),
   skillsView: document.getElementById("skillsView"),
   skillsGrid: document.getElementById("skillsGrid"),
+  skillsSearchInput: document.getElementById("skillsSearchInput"),
+  skillsFilterChips: document.getElementById("skillsFilterChips"),
+  routingFlowDiagram: document.getElementById("routingFlowDiagram"),
   refreshSkillsBtn: document.getElementById("refreshSkillsBtn"),
   newSkillName: document.getElementById("newSkillName"),
   newSkillDesc: document.getElementById("newSkillDesc"),
@@ -109,6 +116,34 @@ const els = {
   modelSelect: document.getElementById("modelSelect"),
   effortSelect: document.getElementById("effortSelect"),
   modeSwitch: document.getElementById("modeSwitch"),
+  modePill: document.getElementById("modePill"),
+  jumpLatestBtn: document.getElementById("jumpLatestBtn"),
+  modelPickerBtn: document.getElementById("modelPickerBtn"),
+  modelPickerLabel: document.getElementById("modelPickerLabel"),
+  modelPopover: document.getElementById("modelPopover"),
+  modelSearchInput: document.getElementById("modelSearchInput"),
+  modelPopoverList: document.getElementById("modelPopoverList"),
+  effortPickerBtn: document.getElementById("effortPickerBtn"),
+  effortPickerLabel: document.getElementById("effortPickerLabel"),
+  effortBtnBars: document.getElementById("effortBtnBars"),
+  effortPopover: document.getElementById("effortPopover"),
+  sidebarScrim: document.getElementById("sidebarScrim"),
+  mobileMenuBtn: document.getElementById("mobileMenuBtn"),
+  openCmdBtn: document.getElementById("openCmdBtn"),
+  cmdModal: document.getElementById("cmdModal"),
+  cmdInput: document.getElementById("cmdInput"),
+  cmdList: document.getElementById("cmdList"),
+  openSettingsBtn: document.getElementById("openSettingsBtn"),
+  settingsPopover: document.getElementById("settingsPopover"),
+  prefThemeSeg: document.getElementById("prefThemeSeg"),
+  prefAccentRow: document.getElementById("prefAccentRow"),
+  prefMotionSeg: document.getElementById("prefMotionSeg"),
+  prefDensitySeg: document.getElementById("prefDensitySeg"),
+  prefAmbientToggle: document.getElementById("prefAmbientToggle"),
+  prefUserName: document.getElementById("prefUserName"),
+  openShortcutsBtn: document.getElementById("openShortcutsBtn"),
+  shortcutsModal: document.getElementById("shortcutsModal"),
+  closeShortcutsBtn: document.getElementById("closeShortcutsBtn"),
   computerToggle: document.getElementById("computerToggle"),
   micBtn: document.getElementById("micBtn"),
   voiceLiveBtn: document.getElementById("voiceLiveBtn"),
@@ -143,11 +178,32 @@ function shortModelName(id) {
   return parts.length > 1 ? parts.slice(1).join("/") : id;
 }
 
+let _toastLeaveT = 0;
 function showToast(msg) {
   els.toast.textContent = msg;
-  els.toast.classList.remove("hidden");
+  els.toast.classList.remove("hidden", "is-leaving");
+  void els.toast.offsetWidth; // restart countdown hairline
   clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => els.toast.classList.add("hidden"), 2600);
+  clearTimeout(_toastLeaveT);
+  showToast._t = setTimeout(() => {
+    els.toast.classList.add("is-leaving");
+    _toastLeaveT = setTimeout(() => els.toast.classList.add("hidden"), 190);
+  }, 2600);
+}
+if (els.toast) {
+  els.toast.onclick = () => {
+    clearTimeout(showToast._t);
+    els.toast.classList.add("is-leaving");
+    setTimeout(() => els.toast.classList.add("hidden"), 190);
+  };
+}
+
+function moveNavPill(btn) {
+  if (!els.navActivePill || !btn) return;
+  const top = btn.offsetTop;
+  const h = btn.offsetHeight || 35;
+  els.navActivePill.style.height = `${h}px`;
+  els.navActivePill.style.transform = `translate3d(0, ${top}px, 0)`;
 }
 
 function getActiveConv() {
@@ -184,19 +240,41 @@ function showView(view) {
   };
   Object.values(map).forEach(([sec, btn]) => {
     sec.classList.add("hidden");
+    sec.classList.remove("view-entering");
     btn.classList.remove("active");
   });
   const [activeSec, activeBtn, label] = map[view] || map.chat;
   activeSec.classList.remove("hidden");
+  void activeSec.offsetWidth;
+  activeSec.classList.add("view-entering");
   activeBtn.classList.add("active");
+  moveNavPill(activeBtn);
+
+  // Per-route subtle mesh mood tint + top route progress bar
+  document.documentElement.setAttribute("data-route", view);
+  window.FCCFx?.pulseRouteBar(380);
+
+  // Topbar scroll state reset to active view's scrollTop
+  if (els.topbar) els.topbar.classList.toggle("is-scrolled", activeSec.scrollTop > 8);
+
+  // Breadcrumb smooth crossfade
+  if (els.activeTitle.textContent !== label) {
+    els.activeTitle.classList.add("is-swapping");
+    clearTimeout(showView._bt);
+    showView._bt = setTimeout(() => {
+      els.activeTitle.textContent = label;
+      els.activeTitle.classList.remove("is-swapping");
+    }, 120);
+  }
+
   els.composerWrap.classList.toggle("hidden", view !== "chat");
   if (view !== "chat") {
     hideMinimapPreview();
     if (els.msgMinimap) els.msgMinimap.classList.add("hidden");
+    if (els.jumpLatestBtn) els.jumpLatestBtn.classList.add("hidden");
   } else {
     renderMinimap();
   }
-  els.activeTitle.textContent = label;
 
   if (view === "studio") loadStudioMemory();
   if (view === "apps") loadApps();
@@ -216,7 +294,8 @@ async function loadStatus() {
     els.statusText.textContent = data.connected
       ? `${data.configuredProviders} provider${data.configuredProviders > 1 ? "s" : ""} · ${state.models.length} models`
       : "No provider set — click Setup";
-    els.ffmpegChip.textContent = data.ffmpeg ? "FFmpeg Ready" : "FFmpeg Missing";
+    if (els.ffmpegChipText) els.ffmpegChipText.textContent = data.ffmpeg ? "FFmpeg Ready" : "FFmpeg Missing";
+    else els.ffmpegChip.textContent = data.ffmpeg ? "FFmpeg Ready" : "FFmpeg Missing";
 
     els.modelSelect.innerHTML = "";
     state.models.forEach((m) => {
@@ -232,6 +311,7 @@ async function loadStatus() {
         : (state.models[0]?.id || "");
     }
     els.modelSelect.value = state.selectedModel;
+    syncModelPickerUI();
   } catch (_) {
     els.statusDot.className = "dot err";
     els.statusText.textContent = "Server Error";
@@ -248,28 +328,57 @@ async function loadConversations() {
   } catch (_) { createConversation(); }
 }
 
+function _convGroup(ts) {
+  if (!ts) return "Earlier";
+  const now = new Date();
+  const d = new Date(ts);
+  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startYesterday = startToday - 86400000;
+  if (d.getTime() >= startToday) return "Today";
+  if (d.getTime() >= startYesterday) return "Yesterday";
+  return "Earlier";
+}
+
 function renderSidebar() {
   els.convList.innerHTML = "";
-  state.conversations.forEach((conv) => {
-    const div = document.createElement("div");
-    div.className = "conv-item" + (conv.id === state.activeId ? " active" : "");
-    const title = document.createElement("span");
-    title.className = "conv-title";
-    title.textContent = conv.title || "New Conversation";
-    div.appendChild(title);
-    const del = document.createElement("button");
-    del.className = "conv-del";
-    del.textContent = "×";
-    del.onclick = (e) => {
-      e.stopPropagation();
-      state.conversations = state.conversations.filter((c) => c.id !== conv.id);
-      if (!state.conversations.length) createConversation();
-      else if (state.activeId === conv.id) state.activeId = state.conversations[0].id;
-      saveConversations(); renderSidebar(); renderChat();
-    };
-    div.appendChild(del);
-    div.onclick = () => { state.activeId = conv.id; showView("chat"); renderSidebar(); renderChat(); };
-    els.convList.appendChild(div);
+  const groups = { Today: [], Yesterday: [], Earlier: [] };
+  state.conversations.forEach((c) => {
+    const g = _convGroup(c.createdAt || c.messages?.[0]?.ts);
+    groups[g].push(c);
+  });
+  ["Today", "Yesterday", "Earlier"].forEach((gName) => {
+    const list = groups[gName];
+    if (!list.length) return;
+    const lbl = document.createElement("div");
+    lbl.className = "conv-group-label";
+    lbl.textContent = gName;
+    els.convList.appendChild(lbl);
+    list.forEach((conv) => {
+      const div = document.createElement("div");
+      div.className = "conv-item" + (conv.id === state.activeId ? " active" : "");
+      div.setAttribute("data-fx", "spotlight");
+      const title = document.createElement("span");
+      title.className = "conv-title";
+      title.textContent = conv.title || "New Conversation";
+      div.appendChild(title);
+      const del = document.createElement("button");
+      del.className = "conv-del";
+      del.title = "Delete conversation";
+      del.textContent = "×";
+      del.onclick = (e) => {
+        e.stopPropagation();
+        div.classList.add("is-deleting");
+        setTimeout(() => {
+          state.conversations = state.conversations.filter((c) => c.id !== conv.id);
+          if (!state.conversations.length) createConversation();
+          else if (state.activeId === conv.id) state.activeId = state.conversations[0].id;
+          saveConversations(); renderSidebar(); renderChat();
+        }, 210);
+      };
+      div.appendChild(del);
+      div.onclick = () => { state.activeId = conv.id; showView("chat"); renderSidebar(); renderChat(); };
+      els.convList.appendChild(div);
+    });
   });
 }
 
@@ -285,6 +394,7 @@ function openLightbox(url, kind) {
     els.lightboxBody.appendChild(img);
   }
   els.lightbox.classList.remove("hidden");
+  requestAnimationFrame(() => els.lightbox.classList.add("is-open"));
 }
 
 function renderMessage(msg, idx) {
@@ -307,8 +417,22 @@ function renderMessage(msg, idx) {
   }
   if (msg.content) {
     const bubble = document.createElement("div");
-    bubble.className = "msg-bubble";
-    bubble.textContent = msg.content;
+    bubble.className = "msg-bubble" + (msg.role === "assistant" ? " md-rendered" : "");
+    if (msg.role === "assistant") {
+      bubble.innerHTML = renderMarkdownSafe(msg.content);
+      bubble.querySelectorAll(".code-copy-btn").forEach((btn) => {
+        btn.onclick = () => {
+          const codeEl = btn.closest(".code-card")?.querySelector("code");
+          if (codeEl && navigator.clipboard) navigator.clipboard.writeText(codeEl.textContent || "").catch(() => {});
+          btn.classList.add("is-copied");
+          const prev = btn.innerHTML;
+          btn.innerHTML = `${MSG_ICONS.check}<span>Copied</span>`;
+          setTimeout(() => { btn.classList.remove("is-copied"); btn.innerHTML = prev; }, 1500);
+        };
+      });
+    } else {
+      bubble.textContent = msg.content;
+    }
     row.appendChild(bubble);
   }
   if (msg.media) {
@@ -349,7 +473,7 @@ function renderMessage(msg, idx) {
     const det = document.createElement("details");
     det.className = "thinking-details";
     const sum = document.createElement("summary");
-    sum.textContent = `🧠 Thinking${msg.effort ? ` (${String(msg.effort).toUpperCase()})` : ""}`;
+    sum.innerHTML = `<svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> <span>Thinking${msg.effort ? ` (${String(msg.effort).toUpperCase()})` : ""}</span>`;
     const pre = document.createElement("pre");
     pre.className = "thinking-body";
     pre.textContent = msg.thinking;
@@ -532,30 +656,120 @@ function renderChat() {
   const conv = getActiveConv();
   els.chatStream.innerHTML = "";
   if (!conv || !conv.messages.length) {
+    const providerNames = state.models.length
+      ? [...new Set(state.models.map((m) => (m.provider || "").replace("_", " ").toUpperCase()).filter(Boolean))]
+      : [];
+    const marqueeList = providerNames.length >= 4
+      ? providerNames
+      : ["NVIDIA NIM", "Groq", "OpenRouter", "Gemini", "Cerebras", "DeepSeek", "Mistral", "Ollama", "LM Studio"];
+    const marqueeItems = [...marqueeList, ...marqueeList]
+      .map((name) => `<span class="marquee-item">${name}</span>`)
+      .join("");
+    const realProvCount = Math.max(13, state.config?.catalogOrder?.length || 13);
+    const realModelCount = state.models.length || 35;
+
+    const userName = (localStorage.getItem("fcc_user_name") || "").trim();
+    const hr = new Date().getHours();
+    const greetWord = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
+    const greetingHtml = `<div class="hero-greeting">${greetWord}${userName ? `, ${escHtml(userName)}` : ""}</div>`;
+
     const empty = document.createElement("div");
     empty.className = "empty-state";
     empty.innerHTML = `
-      <div class="empty-logo">A</div>
-      <h1>FCC Studio v2</h1>
-      <p>Standalone AI Hub — 13+ providers, universal API proxy, multi-model fallback, plus Photo &amp; Video studio.</p>
+      ${greetingHtml}
+      <div class="hero-logo-stage">
+        <svg class="hero-orbit-svg" viewBox="0 0 86 86" aria-hidden="true">
+          <defs>
+            <linearGradient id="fccOrbitGrad" x1="0" y1="0" x2="86" y2="86" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#8b5cf6"/>
+              <stop offset="55%" stop-color="#6366f1"/>
+              <stop offset="100%" stop-color="#22d3ee"/>
+            </linearGradient>
+          </defs>
+          <circle class="hero-orbit-ring" cx="43" cy="43" r="39"/>
+          <line class="hero-orbit-tick" x1="43" y1="2" x2="43" y2="6"/>
+          <line class="hero-orbit-tick" x1="43" y1="80" x2="43" y2="84"/>
+        </svg>
+        <div class="empty-logo" data-fx="tilt" data-tilt-max="8">A</div>
+      </div>
+      <h1 class="hero-title" aria-label="FCC Studio v2">
+        <span class="hero-word" style="--w-delay:120ms">FCC</span>
+        <span class="hero-word" style="--w-delay:190ms">Studio</span>
+        <span class="hero-word" style="--w-delay:260ms">v2</span>
+      </h1>
+      <p class="hero-sub">Standalone AI Hub — <span class="hero-num" id="heroProvCount">${realProvCount}+</span> providers, <span class="hero-num" id="heroModelCount">${realModelCount}</span> models, universal API proxy &amp; multi-model fallback.</p>
+      <div class="hero-ticker">
+        <span>Built for</span>
+        <span class="hero-ticker-window">
+          <span class="hero-ticker-track">
+            <span>Chat &amp; Reasoning</span>
+            <span>Photo · PNG Studio</span>
+            <span>Video · 9:16 Reels</span>
+            <span>Smart Routing</span>
+            <span>PC &amp; Blender Control</span>
+          </span>
+        </span>
+      </div>
       <div class="starter-grid">
-        <button class="starter-card" data-mode="video" data-prompt="AI coding agents future in 12 seconds with futuristic neon storytelling">
-          <div class="starter-tag">VIDEO REEL · 9:16</div>
+        <button class="starter-card" style="--c-delay:460ms" data-fx="spotlight tilt" data-tilt-max="5" data-mode="video" data-prompt="AI coding agents future in 12 seconds with cinematic storytelling">
+          <div class="starter-card-head">
+            <div class="starter-tag">VIDEO REEL · 9:16</div>
+            <svg class="starter-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+          </div>
+          <div class="micro-scene" aria-hidden="true">
+            <div class="micro-video-frames"><span class="mv-frame"></span><span class="mv-frame"></span><span class="mv-frame"></span></div>
+            <div class="mv-bar"></div>
+          </div>
           <div class="starter-title">Generate animated storytelling reel with AI storyboard</div>
         </button>
-        <button class="starter-card" data-mode="photo" data-prompt="Futuristic dark studio dashboard launch poster with cosmic blue glow">
-          <div class="starter-tag">PHOTO · PNG</div>
+        <button class="starter-card" style="--c-delay:540ms" data-fx="spotlight tilt" data-tilt-max="5" data-mode="photo" data-prompt="Minimal dark studio product launch poster with clean typography">
+          <div class="starter-card-head">
+            <div class="starter-tag">PHOTO · PNG</div>
+            <svg class="starter-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+          </div>
+          <div class="micro-scene" aria-hidden="true">
+            <div class="micro-photo-canvas"></div>
+          </div>
           <div class="starter-title">Create high-res AI-directed poster or thumbnail graphic</div>
         </button>
-        <button class="starter-card" data-mode="chat" data-prompt="Suggest 3 viral YouTube Shorts storytelling ideas for AI & coding">
-          <div class="starter-tag">CHAT</div>
+        <button class="starter-card" style="--c-delay:620ms" data-fx="spotlight tilt" data-tilt-max="5" data-mode="chat" data-prompt="Suggest 3 viral YouTube Shorts storytelling ideas for AI & coding">
+          <div class="starter-card-head">
+            <div class="starter-tag">CHAT</div>
+            <svg class="starter-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+          </div>
+          <div class="micro-scene" aria-hidden="true">
+            <div class="micro-chat-chips"><span class="mc-chip">NVIDIA</span><span class="mc-chip">GROQ</span><span class="mc-chip">GEMINI</span></div>
+          </div>
           <div class="starter-title">Chat across NVIDIA, Groq, OpenRouter, Gemini &amp; Ollama</div>
         </button>
+      </div>
+      <div class="provider-marquee" aria-label="Supported AI providers">
+        <div class="marquee-track">${marqueeItems}</div>
       </div>`;
+
+    const grid = empty.querySelector(".starter-grid");
     empty.querySelectorAll(".starter-card").forEach((b) => {
-      b.onclick = () => { setMode(b.dataset.mode); els.promptInput.value = b.dataset.prompt; els.promptInput.focus(); };
+      b.onclick = () => {
+        grid.classList.add("is-picking");
+        b.classList.add("is-picked");
+        setTimeout(() => {
+          grid.classList.remove("is-picking");
+          b.classList.remove("is-picked");
+        }, 420);
+        setMode(b.dataset.mode);
+        if (window.FCCText?.typewriter) {
+          window.FCCText.typewriter(els.promptInput, b.dataset.prompt || "", 12, () => els.promptInput.focus());
+        } else {
+          els.promptInput.value = b.dataset.prompt || "";
+          els.promptInput.focus();
+        }
+      };
     });
     els.chatStream.appendChild(empty);
+    if (window.FCCCounters?.countUp) {
+      window.FCCCounters.countUp(empty.querySelector("#heroProvCount"), realProvCount, { suffix: "+", duration: 680 });
+      window.FCCCounters.countUp(empty.querySelector("#heroModelCount"), realModelCount, { duration: 760 });
+    }
     renderMinimap();
     return;
   }
@@ -808,14 +1022,201 @@ function renderPendingAttachments() {
   });
 }
 
+function escHtml(s) {
+  return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function highlightCodeSafe(code) {
+  let h = escHtml(code);
+  const tokens = [];
+  const hold = (html) => {
+    const k = `\x00TOK${tokens.length}\x00`;
+    tokens.push(html);
+    return k;
+  };
+  // Comments (# ... or // ...)
+  h = h.replace(/(^|\s)(\/\/[^\n]*|#[^\n]*)/gm, (_, pre, c) => pre + hold(`<span class="tok-com">${c}</span>`));
+  // Strings ("..." or '...')
+  h = h.replace(/(&quot;[^&]*?&quot;|'[^'\n]*?')/g, (s) => hold(`<span class="tok-str">${s}</span>`));
+  // Keywords
+  h = h.replace(/\b(import|from|def|class|return|if|elif|else|for|while|in|try|except|finally|with|as|True|False|None|const|let|var|function|async|await|curl|new|export|default|and|or|not)\b/g, `<span class="tok-kw">$1</span>`);
+  // Function calls
+  h = h.replace(/\b([a-zA-Z_]\w*)(?=\()/g, `<span class="tok-fn">$1</span>`);
+  // Numbers
+  h = h.replace(/\b(\d+(?:\.\d+)?)\b/g, `<span class="tok-num">$1</span>`);
+  tokens.forEach((t, i) => { h = h.replace(`\x00TOK${i}\x00`, t); });
+  return h;
+}
+
+function renderMarkdownSafe(raw) {
+  const src = String(raw || "");
+  const blocks = [];
+  let text = src.replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+    const idx = blocks.length;
+    const safeLang = escHtml((lang || "code").toUpperCase());
+    blocks.push(
+      `<div class="code-card"><div class="code-card-top"><span class="code-card-lang">${safeLang}</span><button type="button" class="code-copy-btn">${MSG_ICONS.copy}<span>Copy</span></button></div><pre><code>${highlightCodeSafe(code.replace(/\n$/, ""))}</code></pre></div>`
+    );
+    return `@@FCC_CODE_${idx}@@`;
+  });
+
+  text = escHtml(text);
+  // Inline code, bold, italic, links
+  text = text.replace(/`([^`\n]+)`/g, `<code class="inline-code">$1</code>`);
+  text = text.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+  text = text.replace(/(https?:\/\/[^\s<)]+)/g, `<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>`);
+
+  // Paragraphs, headings, bullet lists
+  const lines = text.split("\n");
+  let out = [];
+  let inList = false;
+  for (const ln of lines) {
+    const t = ln.trim();
+    if (/^@@FCC_CODE_(\d+)@@$/.test(t)) {
+      if (inList) { out.push("</ul>"); inList = false; }
+      out.push(t);
+    } else if (/^###\s+/.test(t)) {
+      if (inList) { out.push("</ul>"); inList = false; }
+      out.push(`<h4>${t.replace(/^###\s+/, "")}</h4>`);
+    } else if (/^##\s+/.test(t)) {
+      if (inList) { out.push("</ul>"); inList = false; }
+      out.push(`<h3>${t.replace(/^##\s+/, "")}</h3>`);
+    } else if (/^[-*]\s+/.test(t)) {
+      if (!inList) { out.push("<ul>"); inList = true; }
+      out.push(`<li>${t.replace(/^[-*]\s+/, "")}</li>`);
+    } else if (!t) {
+      if (inList) { out.push("</ul>"); inList = false; }
+    } else {
+      if (inList) { out.push("</ul>"); inList = false; }
+      out.push(`<p>${ln}</p>`);
+    }
+  }
+  if (inList) out.push("</ul>");
+  let html = out.join("");
+  blocks.forEach((b, i) => { html = html.replace(`@@FCC_CODE_${i}@@`, b); });
+  return html;
+}
+
+const EFFORT_LEVELS = [
+  { id: "low", label: "Low", bars: 1, desc: "Fastest response" },
+  { id: "medium", label: "Medium", bars: 2, desc: "Balanced speed & depth" },
+  { id: "high", label: "High", bars: 3, desc: "Deep reasoning & detail" },
+  { id: "advanced", label: "Advanced", bars: 4, desc: "Expert multi-angle analysis" },
+  { id: "extraordinary", label: "Extraordinary", bars: 5, desc: "Maximum analytical rigor" },
+];
+
+function _barsHtml(count) {
+  return `<span class="effort-bars" aria-hidden="true">${[1, 2, 3, 4, 5].map((n) => `<i class="${n <= count ? "on" : ""}"></i>`).join("")}</span>`;
+}
+
+function syncEffortPickerUI() {
+  const cur = EFFORT_LEVELS.find((e) => e.id === state.effort) || EFFORT_LEVELS[1];
+  if (els.effortPickerLabel) els.effortPickerLabel.textContent = cur.label;
+  if (els.effortBtnBars) {
+    els.effortBtnBars.querySelectorAll("i").forEach((bar, i) => bar.classList.toggle("on", i < cur.bars));
+  }
+  if (els.effortSelect) els.effortSelect.value = cur.id;
+}
+
+function renderEffortPopover() {
+  if (!els.effortPopover) return;
+  els.effortPopover.innerHTML = "";
+  EFFORT_LEVELS.forEach((lv) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "picker-option" + (lv.id === state.effort ? " is-selected" : "");
+    btn.innerHTML = `<div class="effort-option-row">${_barsHtml(lv.bars)}<div class="picker-opt-main"><span class="picker-opt-name">${lv.label}</span><span class="picker-opt-sub">${lv.desc}</span></div></div>${lv.id === state.effort ? MSG_ICONS.check : ""}`;
+    btn.onclick = () => {
+      state.effort = lv.id;
+      localStorage.setItem("fcc_effort", lv.id);
+      if (els.routeEffort) els.routeEffort.value = lv.id;
+      syncEffortPickerUI();
+      closeAllPickers();
+      showToast(`Thinking effort: ${lv.label}`);
+    };
+    els.effortPopover.appendChild(btn);
+  });
+}
+
+function syncModelPickerUI() {
+  if (!els.modelPickerLabel) return;
+  const cur = state.selectedModel || els.modelSelect?.value || "";
+  els.modelPickerLabel.textContent = cur ? shortModelName(cur) : "Select model";
+  if (els.modelPickerBtn) els.modelPickerBtn.title = cur || "Select AI model";
+}
+
+function renderModelPopover(filter = "") {
+  if (!els.modelPopoverList) return;
+  const q = filter.trim().toLowerCase();
+  const list = state.models.filter((m) => !q || m.id.toLowerCase().includes(q) || (m.provider || "").toLowerCase().includes(q));
+  els.modelPopoverList.innerHTML = "";
+  if (!list.length) {
+    els.modelPopoverList.innerHTML = `<div class="muted-hint" style="padding:8px 10px;">No matching models</div>`;
+    return;
+  }
+  list.forEach((m) => {
+    const selected = m.id === state.selectedModel;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "picker-option" + (selected ? " is-selected" : "");
+    btn.title = m.id;
+    btn.innerHTML = `<div class="picker-opt-main"><span class="picker-opt-name">${escHtml(shortModelName(m.id))}</span><span class="picker-opt-sub">${escHtml(m.provider || "provider")}</span></div>${selected ? MSG_ICONS.check : ""}`;
+    btn.onclick = () => {
+      state.selectedModel = m.id;
+      if (els.modelSelect) els.modelSelect.value = m.id;
+      syncModelPickerUI();
+      closeAllPickers();
+    };
+    els.modelPopoverList.appendChild(btn);
+  });
+}
+
+function closeAllPickers() {
+  if (els.modelPopover) els.modelPopover.classList.add("hidden");
+  if (els.modelPickerBtn) els.modelPickerBtn.setAttribute("aria-expanded", "false");
+  if (els.effortPopover) els.effortPopover.classList.add("hidden");
+  if (els.effortPickerBtn) els.effortPickerBtn.setAttribute("aria-expanded", "false");
+}
+
+function moveModePill(mode) {
+  if (!els.modePill || !els.modeSwitch) return;
+  const active = els.modeSwitch.querySelector(`.mode-btn[data-mode="${mode}"]`);
+  if (!active) return;
+  els.modePill.style.width = `${active.offsetWidth}px`;
+  els.modePill.style.transform = `translate3d(${active.offsetLeft}px, 0, 0)`;
+}
+
+function flashBtnState(btn, ok) {
+  if (!btn) return;
+  const cls = ok ? "is-btn-ok" : "is-btn-err";
+  btn.classList.remove("is-btn-ok", "is-btn-err");
+  void btn.offsetWidth;
+  btn.classList.add(cls);
+  setTimeout(() => btn.classList.remove(cls), 950);
+}
+
+const _placeholderPool = {
+  chat: ["Ask anything across 13+ AI providers...", "Try: Open Blender and build a 3D village", "Say: new skill banao Name - Description"],
+  photo: ["Describe a poster, thumbnail, or visual...", "e.g. Minimal dark studio launch banner"],
+  video: ["Describe a 9:16 story reel idea...", "e.g. AI coding agents in 30 seconds"],
+};
+let _phIdx = 0;
+setInterval(() => {
+  if (document.hidden || document.activeElement === els.promptInput || els.promptInput.value) return;
+  const arr = _placeholderPool[state.mode] || _placeholderPool.chat;
+  _phIdx = (_phIdx + 1) % arr.length;
+  els.promptInput.placeholder = arr[_phIdx];
+}, 4000);
+
 function setMode(mode) {
   state.mode = mode;
   els.modeSwitch.querySelectorAll(".mode-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
+  moveModePill(mode);
   els.mediaOptions.classList.toggle("hidden", mode === "chat" || mode === "agent");
   if (mode === "agent") { els.promptInput.placeholder = "Give your PC an order (e.g. Chrome kholo, screenshot lo, CPU status batao)..."; }
-  else if (mode === "photo") { els.aspectSelect.value = "16:9"; els.promptInput.placeholder = "Describe the photo / poster / visual to generate..."; }
-  else if (mode === "video") { els.aspectSelect.value = "9:16"; els.promptInput.placeholder = "Describe your video story & animation idea..."; }
-  else { els.promptInput.placeholder = "Ask anything, or say 'new skill banao Name - Desc'..."; }
+  else if (mode === "photo") { els.aspectSelect.value = "16:9"; els.promptInput.placeholder = _placeholderPool.photo[0]; }
+  else if (mode === "video") { els.aspectSelect.value = "9:16"; els.promptInput.placeholder = _placeholderPool.video[0]; }
+  else { els.promptInput.placeholder = _placeholderPool.chat[0]; }
 }
 
 async function uploadFiles(fileList) {
@@ -914,6 +1315,8 @@ async function loadConfigAndRenderProviders() {
     if (!p) return;
     const card = document.createElement("div");
     card.className = "provider-card" + (p.configured ? " configured" : "");
+    card.setAttribute("data-fx", "spotlight tilt");
+    card.setAttribute("data-tilt-max", "3.5");
     card.innerHTML = `
       <div class="provider-card-top">
         <span class="provider-name">${p.name}</span>
@@ -957,6 +1360,7 @@ async function loadConfigAndRenderProviders() {
     };
     els.providersGrid.appendChild(card);
   });
+  window.FCCReveal?.stagger(els.providersGrid, ".provider-card", 40);
 }
 
 // ===== Routing & Fallback View =====
@@ -970,19 +1374,33 @@ function fillSelect(sel, allowEmpty = false, current = "") {
   if (current) sel.value = current;
 }
 
+function renderRoutingFlow() {
+  if (!els.routingFlowDiagram) return;
+  const primary = els.routeDefault?.value || state.selectedModel || "Primary Model";
+  const nodes = [primary, ...state.fallbacks];
+  els.routingFlowDiagram.innerHTML = nodes.map((m, idx) => {
+    const edge = idx > 0 ? `<span class="rf-edge" aria-hidden="true"></span>` : "";
+    const cls = idx === 0 ? "rf-node is-primary" : "rf-node";
+    const lbl = idx === 0 ? "PRIMARY" : `FB ${idx}`;
+    return `${edge}<div class="${cls}" title="${escHtml(m)}"><span class="rf-node-dot"></span><span>${lbl}: ${escHtml(shortModelName(m))}</span></div>`;
+  }).join("");
+}
+
 function renderFallbackList() {
   els.fallbackList.innerHTML = "";
   if (!state.fallbacks.length) {
-    els.fallbackList.innerHTML = `<div style="color:#6f7282;font-size:12.5px;">No fallback models added yet.</div>`;
+    els.fallbackList.innerHTML = `<div class="muted-hint">No fallback models added yet.</div>`;
+    renderRoutingFlow();
     return;
   }
   state.fallbacks.forEach((fb, i) => {
     const row = document.createElement("div");
     row.className = "fallback-row";
-    row.innerHTML = `<span>${i + 1}. ${fb}</span><button class="fallback-rm" title="Remove">×</button>`;
+    row.innerHTML = `<span>${i + 1}. ${escHtml(fb)}</span><button class="fallback-rm" title="Remove">×</button>`;
     row.querySelector(".fallback-rm").onclick = () => { state.fallbacks.splice(i, 1); renderFallbackList(); };
     els.fallbackList.appendChild(row);
   });
+  renderRoutingFlow();
 }
 
 async function loadRoutingView() {
@@ -1000,6 +1418,7 @@ async function loadRoutingView() {
     state.effort = rt.reasoning_effort;
     els.effortSelect.value = rt.reasoning_effort;
     localStorage.setItem("fcc_effort", rt.reasoning_effort);
+    syncEffortPickerUI();
   }
   state.fallbacks = Array.isArray(rt.fallbacks) ? [...rt.fallbacks] : [];
   renderFallbackList();
@@ -1011,13 +1430,13 @@ async function loadStats() {
   const st = await r.json();
   els.statsGrid.innerHTML = `
     <div class="stat-tile"><span>Total Requests</span><strong>${st.requests}</strong></div>
-    <div class="stat-tile"><span>Successful</span><strong style="color:#34d399">${st.successes}</strong></div>
-    <div class="stat-tile"><span>Fallbacks Saved</span><strong style="color:#fbbf24">${st.fallbacksUsed}</strong></div>
+    <div class="stat-tile"><span>Successful</span><strong class="val-ok">${st.successes}</strong></div>
+    <div class="stat-tile"><span>Fallbacks Saved</span><strong class="val-warn">${st.fallbacksUsed}</strong></div>
     <div class="stat-tile"><span>Avg Latency</span><strong>${st.avgLatencyMs} ms</strong></div>
   `;
   els.recentRequestsList.innerHTML = "";
   if (!st.recent?.length) {
-    els.recentRequestsList.innerHTML = `<div style="color:#6f7282;">No gateway requests recorded yet.</div>`;
+    els.recentRequestsList.innerHTML = `<div class="muted-hint">No gateway requests recorded yet.</div>`;
     return;
   }
   st.recent.forEach((item) => {
@@ -1029,16 +1448,18 @@ async function loadStats() {
 }
 
 async function loadGallery() {
-  els.galleryGrid.innerHTML = "<div style='color:#9b9ead'>Loading assets...</div>";
+  els.galleryGrid.innerHTML = `<div class="muted-hint">Loading assets...</div>`;
   try {
     const res = await fetch("/api/assets");
     const data = await res.json();
     const assets = data.assets || [];
     els.galleryGrid.innerHTML = "";
-    if (!assets.length) { els.galleryGrid.innerHTML = "<div style='color:#9b9ead'>No photos or videos yet.</div>"; return; }
+    if (!assets.length) { els.galleryGrid.innerHTML = `<div class="muted-hint">No photos or videos yet.</div>`; return; }
     assets.forEach((a) => {
       const item = document.createElement("div");
       item.className = "gallery-item";
+      item.setAttribute("data-fx", "spotlight tilt");
+      item.setAttribute("data-tilt-max", "4.5");
       const el = document.createElement(a.kind === "video" ? "video" : "img");
       el.src = a.url; if (a.kind === "video") el.muted = true;
       el.onclick = () => openLightbox(a.url, a.kind);
@@ -1048,7 +1469,8 @@ async function loadGallery() {
       item.append(el, meta);
       els.galleryGrid.appendChild(item);
     });
-  } catch (_) { els.galleryGrid.innerHTML = "<div style='color:#f87171'>Failed to load gallery.</div>"; }
+    window.FCCReveal?.stagger(els.galleryGrid, ".gallery-item", 45);
+  } catch (_) { els.galleryGrid.innerHTML = `<div class="err-text">Failed to load gallery.</div>`; }
 }
 
 // ===== 1-Click Auto Setup Modal =====
@@ -1096,7 +1518,7 @@ async function loadPcStatus() {
   try {
     const r = await fetch("/api/pc/status");
     const st = await r.json();
-    const bat = st.battery ? `${st.battery.percent}%${st.battery.pluggedIn ? " ⚡" : ""}` : "AC / Desktop";
+    const bat = st.battery ? `${st.battery.percent}%${st.battery.pluggedIn ? " (AC)" : ""}` : "AC / Desktop";
     els.pcStatsGrid.innerHTML = `
       <div class="stat-tile"><span>CPU Usage</span><strong>${st.cpuPercent}%</strong></div>
       <div class="stat-tile"><span>RAM Used</span><strong>${st.ramUsedGB}/${st.ramTotalGB} GB</strong></div>
@@ -1123,6 +1545,8 @@ async function loadApps() {
   (data.apps || []).forEach((app) => {
     const card = document.createElement("div");
     card.className = "provider-card" + (app.enabled && app.configured ? " configured" : "");
+    card.setAttribute("data-fx", "spotlight tilt");
+    card.setAttribute("data-tilt-max", "3.5");
     const fieldsHtml = (app.fields || []).map((f) =>
       `<input type="${f.secret ? "password" : "text"}" data-key="${f.key}" placeholder="${app.config?.[f.key] || f.placeholder || f.label}" />`
     ).join("");
@@ -1163,36 +1587,55 @@ async function loadApps() {
     };
     els.appsGrid.appendChild(card);
   });
+  window.FCCReveal?.stagger(els.appsGrid, ".provider-card", 40);
 }
 
-// ===== Skills View =====
-async function loadSkills() {
-  const r = await fetch("/api/skills");
-  const data = await r.json();
+// ===== Skills View (with live search & category filter) =====
+let _allSkills = [];
+let _skillFilter = "all";
+
+function renderSkillsFiltered() {
+  if (!els.skillsGrid) return;
+  const q = (els.skillsSearchInput?.value || "").trim().toLowerCase();
+  const filtered = _allSkills.filter((sk) => {
+    if (_skillFilter === "active" && !sk.enabled) return false;
+    if (_skillFilter === "builtin" && !sk.builtin) return false;
+    if (_skillFilter === "custom" && sk.builtin) return false;
+    if (!q) return true;
+    const hay = `${sk.name || ""} ${sk.description || ""} ${(sk.triggers || []).join(" ")}`.toLowerCase();
+    return hay.includes(q);
+  });
   els.skillsGrid.innerHTML = "";
-  (data.skills || []).forEach((sk) => {
+  if (!filtered.length) {
+    els.skillsGrid.innerHTML = `<div class="muted-hint">No skills match your search/filter.</div>`;
+    return;
+  }
+  filtered.forEach((sk) => {
     const card = document.createElement("div");
     card.className = "skill-card" + (sk.enabled ? " enabled" : "");
-    const tags = (sk.triggers || []).slice(0, 4).map((t) => `<span class="skill-tag">#${t}</span>`).join("");
+    card.setAttribute("data-fx", "spotlight tilt");
+    card.setAttribute("data-tilt-max", "3.5");
+    const tags = (sk.triggers || []).slice(0, 4).map((t) => `<span class="skill-tag">#${escHtml(t)}</span>`).join("");
     const ex = (sk.examples || [])[0] || "";
     card.innerHTML = `
       <div class="skill-card-top">
-        <div class="skill-title"><span>${sk.icon || "✨"}</span><span>${sk.name}</span></div>
+        <div class="skill-title"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span>${escHtml(sk.name)}</span></div>
         <label class="toggle-switch" title="Active / Inactive">
           <input type="checkbox" class="sk-toggle" ${sk.enabled ? "checked" : ""} />
           <span class="toggle-slider"></span>
         </label>
       </div>
-      <div class="skill-desc">${sk.description || ""}</div>
+      <div class="skill-desc">${escHtml(sk.description || "")}</div>
       <div class="skill-tags">${tags}</div>
       <div class="skill-actions">
         ${ex ? `<button class="pill-btn sk-use-btn">Try in Chat</button>` : `<span></span>`}
-        ${sk.builtin ? `<span class="provider-badge">Built-in</span>` : `<button class="pill-btn sk-del-btn" style="color:#f87171">Delete</button>`}
+        ${sk.builtin ? `<span class="provider-badge">Built-in</span>` : `<button class="pill-btn sk-del-btn btn-danger">Delete</button>`}
       </div>
     `;
     const tgl = card.querySelector(".sk-toggle");
     tgl.onchange = async () => {
       await fetch("/api/skills/toggle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: sk.slug, enabled: tgl.checked }) });
+      sk.enabled = tgl.checked;
       card.classList.toggle("enabled", tgl.checked);
       showToast(`${sk.name} ${tgl.checked ? "activated" : "paused"}`);
     };
@@ -1206,10 +1649,50 @@ async function loadSkills() {
     };
     els.skillsGrid.appendChild(card);
   });
+  window.FCCReveal?.stagger(els.skillsGrid, ".skill-card", 40);
+}
+
+async function loadSkills() {
+  const r = await fetch("/api/skills");
+  const data = await r.json();
+  _allSkills = data.skills || [];
+  renderSkillsFiltered();
+}
+
+if (els.skillsSearchInput) {
+  els.skillsSearchInput.oninput = renderSkillsFiltered;
+}
+if (els.skillsFilterChips) {
+  els.skillsFilterChips.querySelectorAll(".filter-chip").forEach((chip) => {
+    chip.onclick = () => {
+      _skillFilter = chip.dataset.filter || "all";
+      els.skillsFilterChips.querySelectorAll(".filter-chip").forEach((c) => c.classList.toggle("is-active", c === chip));
+      renderSkillsFiltered();
+    };
+  });
 }
 
 // ===== Events =====
-els.toggleSidebarBtn.onclick = () => els.sidebar.classList.toggle("collapsed");
+if (localStorage.getItem("fcc_sidebar_collapsed") === "1") {
+  els.sidebar.classList.add("collapsed");
+}
+els.toggleSidebarBtn.onclick = () => {
+  const collapsed = els.sidebar.classList.toggle("collapsed");
+  localStorage.setItem("fcc_sidebar_collapsed", collapsed ? "1" : "0");
+  setTimeout(() => {
+    const activeNav = els.sideNav?.querySelector(".nav-item.active");
+    if (activeNav) moveNavPill(activeNav);
+  }, 300);
+};
+// Topbar scroll blur & border depth on whichever view scrolls
+[els.chatStream, els.studioView, els.appsView, els.skillsView, els.providersView, els.routingView, els.apiView, els.galleryView].forEach((sec) => {
+  if (!sec) return;
+  sec.addEventListener("scroll", () => {
+    if (!sec.classList.contains("hidden") && els.topbar) {
+      els.topbar.classList.toggle("is-scrolled", sec.scrollTop > 8);
+    }
+  }, { passive: true });
+});
 els.newChatBtn.onclick = createConversation;
 els.navChatBtn.onclick = () => showView("chat");
 els.navStudioBtn.onclick = () => showView("studio");
@@ -1273,7 +1756,7 @@ async function loadStudioMemory() {
       const ev = j.evaluation ? ` · Score ${j.evaluation.overallScore}/100 (${j.evaluation.grade})` : "";
       rows.push(`<div class="recent-row ${j.status === "completed" ? "ok" : ""}"><span>${j.mode.toUpperCase()} · ${j.targetDuration}s · ${j.status}${ev}</span><span>${j.outputUrl ? `<a class="dl-link" href="${j.outputUrl}" target="_blank">Play</a>` : `${j.percent || 0}%`}</span></div>`);
     });
-    els.studioMemoryBox.innerHTML = rows.length ? rows.join("") : `<div style="color:#6f7282;">No saved characters or production jobs yet.</div>`;
+    els.studioMemoryBox.innerHTML = rows.length ? rows.join("") : `<div class="muted-hint">No saved characters or production jobs yet.</div>`;
   } catch (_) {}
 }
 if (els.refreshStudioMemBtn) els.refreshStudioMemBtn.onclick = loadStudioMemory;
@@ -1339,7 +1822,7 @@ els.studioRenderBtn.onclick = async () => {
   } finally {
     clearInterval(poll);
     els.studioRenderBtn.disabled = false;
-    els.studioRenderBtn.textContent = "🎬 Produce Cinematic Video";
+    els.studioRenderBtn.innerHTML = `<svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Produce Cinematic Video</span>`;
   }
 };
 els.navSkillsBtn.onclick = () => showView("skills");
@@ -1365,7 +1848,7 @@ els.createSkillBtn.onclick = async () => {
     } else showToast(d.error || "Failed to create skill");
   } finally {
     els.createSkillBtn.disabled = false;
-    els.createSkillBtn.textContent = "✨ Generate Skill";
+    els.createSkillBtn.innerHTML = `<svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span>Generate Skill</span>`;
   }
 };
 els.importGithubSkillBtn.onclick = async () => {
@@ -1383,7 +1866,7 @@ els.importGithubSkillBtn.onclick = async () => {
     } else showToast(d.error || "Import failed");
   } finally {
     els.importGithubSkillBtn.disabled = false;
-    els.importGithubSkillBtn.textContent = "📦 Import Repo";
+    els.importGithubSkillBtn.innerHTML = `<svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg><span>Import Repo</span>`;
   }
 };
 els.refreshProvidersBtn.onclick = async () => { await loadStatus(); loadConfigAndRenderProviders(); showToast("Models refreshed"); };
@@ -1404,6 +1887,7 @@ els.saveRoutingBtn.onclick = async () => {
     fallbacks: state.fallbacks,
   };
   const r = await fetch("/api/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ routing }) });
+  flashBtnState(els.saveRoutingBtn, r.ok);
   if (r.ok) { showToast("Routing & fallback chain saved!"); loadStatus(); }
 };
 
@@ -1423,7 +1907,7 @@ if (els.effortSelect) {
     state.effort = els.effortSelect.value;
     localStorage.setItem("fcc_effort", state.effort);
     if (els.routeEffort) els.routeEffort.value = state.effort;
-    showToast(`🧠 Thinking effort: ${state.effort.toUpperCase()}`);
+    showToast(`Thinking effort: ${state.effort.toUpperCase()}`);
   };
 }
 els.modeSwitch.querySelectorAll(".mode-btn").forEach((b) => { b.onclick = () => setMode(b.dataset.mode); });
@@ -1433,7 +1917,7 @@ els.computerToggle.onclick = () => {
   els.promptInput.placeholder = state.computerAccess
     ? "Computer access ON — create/edit/move files, install software, test websites..."
     : "Ask anything, or turn ON Computer to control your PC...";
-  showToast(state.computerAccess ? "🖥️ Computer access ON" : "Computer access OFF");
+  showToast(state.computerAccess ? "Computer access ON" : "Computer access OFF");
 };
 function updateComposerButtons() {
   const hasContent = els.promptInput.value.trim().length > 0 || state.pendingAttachments.length > 0;
@@ -1511,7 +1995,7 @@ function initSphereParticles() {
       size: 1.0 + Math.random() * 2.1,
       sparkle: Math.random() > 0.86,
       phase: Math.random() * Math.PI * 2,
-      hue: Math.random() > 0.45 ? "rgba(130, 175, 255," : Math.random() > 0.5 ? "rgba(186, 150, 255," : "rgba(255, 255, 255,",
+      hue: Math.random() > 0.5 ? "rgba(218, 224, 236," : "rgba(255, 255, 255,",
     });
   }
 }
@@ -1519,7 +2003,8 @@ function initSphereParticles() {
 function drawSparkledSphere(t) {
   const canvas = els.voiceSphereCanvas;
   if (!canvas || !voice.open) return;
-  const dpr = window.devicePixelRatio || 1;
+  if (document.hidden) { voice.rafId = requestAnimationFrame(drawSparkledSphere); return; }
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
   const w = window.innerWidth;
   const h = window.innerHeight;
   if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
@@ -1550,29 +2035,17 @@ function drawSparkledSphere(t) {
   const baseR = Math.min(w, h) * 0.18;
   const radius = baseR * (1 + voice.level * 0.28 + 0.03 * Math.sin(t * 0.0022));
 
-  // Core soft radial glow
-  const glow = ctx.createRadialGradient(cx, cy, radius * 0.1, cx, cy, radius * 1.9);
-  if (voice.mode === "thinking") {
-    glow.addColorStop(0, "rgba(192, 132, 252, 0.42)");
-    glow.addColorStop(0.5, "rgba(91, 140, 255, 0.16)");
-  } else if (voice.mode === "speaking") {
-    glow.addColorStop(0, "rgba(96, 165, 250, 0.5)");
-    glow.addColorStop(0.5, "rgba(167, 139, 250, 0.2)");
-  } else {
-    glow.addColorStop(0, "rgba(120, 170, 255, 0.35)");
-    glow.addColorStop(0.5, "rgba(139, 92, 246, 0.12)");
-  }
-  glow.addColorStop(1, "rgba(0, 0, 0, 0)");
-  ctx.fillStyle = glow;
+  // Calm monochrome depth halo ring (zero neon glow)
+  ctx.strokeStyle = `rgba(226, 232, 242, ${(0.08 + voice.level * 0.14).toFixed(3)})`;
+  ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.arc(cx, cy, radius * 1.9, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.arc(cx, cy, radius * 1.16, 0, Math.PI * 2);
+  ctx.stroke();
 
-  // Pulsing halo ring
-  ctx.strokeStyle = `rgba(170, 200, 255, ${0.14 + voice.level * 0.25})`;
-  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = `rgba(226, 232, 242, ${(0.04 + voice.level * 0.08).toFixed(3)})`;
+  ctx.lineWidth = 0.8;
   ctx.beginPath();
-  ctx.arc(cx, cy, radius * 1.18, 0, Math.PI * 2);
+  ctx.arc(cx, cy, radius * 1.32, 0, Math.PI * 2);
   ctx.stroke();
 
   // Rotating 3D sparkled particle sphere
@@ -1737,13 +2210,26 @@ els.voiceMuteBtn.onclick = () => {
   }
 };
 
-els.lightboxClose.onclick = () => { els.lightbox.classList.add("hidden"); els.lightboxBody.innerHTML = ""; };
+els.lightboxClose.onclick = () => { els.lightbox.classList.remove("is-open"); els.lightbox.classList.add("hidden"); els.lightboxBody.innerHTML = ""; };
 els.lightbox.onclick = (e) => { if (e.target === els.lightbox) els.lightboxClose.click(); };
 
-els.openSetupBtn.onclick = () => { els.setupModal.classList.remove("hidden"); els.setupSteps.classList.add("hidden"); updateSetupHint(); };
-els.closeSetupBtn.onclick = () => els.setupModal.classList.add("hidden");
-els.cancelSetupBtn.onclick = () => els.setupModal.classList.add("hidden");
-els.setupModal.onclick = (e) => { if (e.target === els.setupModal) els.setupModal.classList.add("hidden"); };
+els.openSetupBtn.onclick = () => { els.setupModal.classList.remove("hidden"); requestAnimationFrame(() => els.setupModal.classList.add("is-open")); els.setupSteps.classList.add("hidden"); updateSetupHint(); };
+els.closeSetupBtn.onclick = () => { els.setupModal.classList.remove("is-open"); els.setupModal.classList.add("hidden"); };
+els.cancelSetupBtn.onclick = () => { els.setupModal.classList.remove("is-open"); els.setupModal.classList.add("hidden"); };
+els.setupModal.onclick = (e) => { if (e.target === els.setupModal) els.closeSetupBtn.click(); };
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeAllPickers();
+    closeSettings();
+    closeCmdPalette();
+    if (els.shortcutsModal && !els.shortcutsModal.classList.contains("hidden")) {
+      els.shortcutsModal.classList.remove("is-open");
+      els.shortcutsModal.classList.add("hidden");
+    }
+    if (!els.lightbox.classList.contains("hidden")) els.lightboxClose.click();
+    if (!els.setupModal.classList.contains("hidden")) els.closeSetupBtn.click();
+  }
+});
 els.setupProvider.onchange = updateSetupHint;
 els.runSetupBtn.onclick = runAutoSetup;
 
@@ -1751,6 +2237,339 @@ els.mainArea.addEventListener("dragover", (e) => { e.preventDefault(); els.dropO
 els.dropOverlay.addEventListener("dragleave", () => els.dropOverlay.classList.add("hidden"));
 els.dropOverlay.addEventListener("drop", (e) => { e.preventDefault(); els.dropOverlay.classList.add("hidden"); uploadFiles(e.dataTransfer.files); });
 
+if (els.modelPickerBtn) {
+  els.modelPickerBtn.onclick = (e) => {
+    e.stopPropagation();
+    const opening = els.modelPopover.classList.contains("hidden");
+    closeAllPickers();
+    if (opening) {
+      renderModelPopover("");
+      if (els.modelSearchInput) els.modelSearchInput.value = "";
+      els.modelPopover.classList.remove("hidden");
+      els.modelPickerBtn.setAttribute("aria-expanded", "true");
+      requestAnimationFrame(() => els.modelSearchInput?.focus());
+    }
+  };
+}
+if (els.modelSearchInput) {
+  els.modelSearchInput.oninput = () => renderModelPopover(els.modelSearchInput.value);
+}
+if (els.effortPickerBtn) {
+  els.effortPickerBtn.onclick = (e) => {
+    e.stopPropagation();
+    const opening = els.effortPopover.classList.contains("hidden");
+    closeAllPickers();
+    if (opening) {
+      renderEffortPopover();
+      els.effortPopover.classList.remove("hidden");
+      els.effortPickerBtn.setAttribute("aria-expanded", "true");
+    }
+  };
+}
+document.addEventListener("click", (e) => {
+  if (!e.target.closest?.(".picker-wrap")) closeAllPickers();
+});
+if (els.jumpLatestBtn && els.chatStream) {
+  els.jumpLatestBtn.onclick = () => {
+    els.chatStream.scrollTo({ top: els.chatStream.scrollHeight, behavior: window.FCCPrefs?.isReduced() ? "auto" : "smooth" });
+  };
+  els.chatStream.addEventListener("scroll", () => {
+    const distFromBottom = els.chatStream.scrollHeight - els.chatStream.scrollTop - els.chatStream.clientHeight;
+    const hide = els.chatStream.classList.contains("hidden") || distFromBottom < 180;
+    els.jumpLatestBtn.classList.toggle("hidden", hide);
+  }, { passive: true });
+}
+
+// ===== Phase 5: Settings Popover, Command Palette (Ctrl+K), Shortcuts & Mobile Scrim =====
+function syncSettingsUI() {
+  const prefs = window.FCCPrefs?.get() || { theme: "graphite", accent: "indigo", motion: "full", density: "comfortable", ambient: true };
+  els.prefThemeSeg?.querySelectorAll("button").forEach((b) => b.classList.toggle("is-active", b.dataset.val === prefs.theme));
+  els.prefAccentRow?.querySelectorAll(".swatch").forEach((b) => b.classList.toggle("is-active", b.dataset.val === prefs.accent));
+  els.prefMotionSeg?.querySelectorAll("button").forEach((b) => b.classList.toggle("is-active", b.dataset.val === prefs.motion));
+  els.prefDensitySeg?.querySelectorAll("button").forEach((b) => b.classList.toggle("is-active", b.dataset.val === prefs.density));
+  if (els.prefAmbientToggle) els.prefAmbientToggle.checked = Boolean(prefs.ambient);
+  if (els.prefUserName) els.prefUserName.value = localStorage.getItem("fcc_user_name") || "";
+}
+
+function closeSettings() {
+  if (els.settingsPopover) els.settingsPopover.classList.add("hidden");
+  if (els.openSettingsBtn) els.openSettingsBtn.setAttribute("aria-expanded", "false");
+}
+
+function applyThemeWithTransition(val) {
+  if (document.startViewTransition && !window.FCCPrefs?.isReduced()) {
+    document.startViewTransition(() => window.FCCPrefs?.set("theme", val));
+  } else {
+    window.FCCPrefs?.set("theme", val);
+  }
+}
+
+if (els.openSettingsBtn && els.settingsPopover) {
+  // Never let clicks/mousedown inside Preferences bubble out to document click-outside handler
+  els.settingsPopover.addEventListener("click", (e) => e.stopPropagation());
+  els.settingsPopover.addEventListener("pointerdown", (e) => e.stopPropagation());
+
+  els.openSettingsBtn.onclick = (e) => {
+    e.stopPropagation();
+    const open = els.settingsPopover.classList.contains("hidden");
+    closeAllPickers();
+    if (open) {
+      syncSettingsUI();
+      els.settingsPopover.classList.remove("hidden");
+      els.openSettingsBtn.setAttribute("aria-expanded", "true");
+    } else {
+      closeSettings();
+    }
+  };
+  els.prefThemeSeg?.querySelectorAll("button").forEach((b) => {
+    b.onclick = (e) => {
+      e.stopPropagation();
+      window.FCCPrefs?.set("theme", b.dataset.val);
+      syncSettingsUI();
+      showToast(`Theme: ${b.dataset.val.charAt(0).toUpperCase() + b.dataset.val.slice(1)}`);
+    };
+  });
+  els.prefAccentRow?.querySelectorAll(".swatch").forEach((b) => {
+    b.onclick = (e) => {
+      e.stopPropagation();
+      window.FCCPrefs?.set("accent", b.dataset.val);
+      syncSettingsUI();
+      showToast(`Accent: ${b.dataset.val.charAt(0).toUpperCase() + b.dataset.val.slice(1)}`);
+    };
+  });
+  els.prefMotionSeg?.querySelectorAll("button").forEach((b) => {
+    b.onclick = (e) => {
+      e.stopPropagation();
+      window.FCCPrefs?.set("motion", b.dataset.val);
+      syncSettingsUI();
+      showToast(`Motion: ${b.dataset.val.toUpperCase()}`);
+    };
+  });
+  els.prefDensitySeg?.querySelectorAll("button").forEach((b) => {
+    b.onclick = (e) => {
+      e.stopPropagation();
+      window.FCCPrefs?.set("density", b.dataset.val);
+      syncSettingsUI();
+      showToast(`Density: ${b.dataset.val.charAt(0).toUpperCase() + b.dataset.val.slice(1)}`);
+    };
+  });
+  if (els.prefAmbientToggle) {
+    els.prefAmbientToggle.onchange = (e) => {
+      e.stopPropagation();
+      window.FCCPrefs?.set("ambient", els.prefAmbientToggle.checked);
+    };
+  }
+  if (els.prefUserName) {
+    els.prefUserName.oninput = () => {
+      localStorage.setItem("fcc_user_name", els.prefUserName.value.trim());
+      const gr = els.chatStream?.querySelector(".hero-greeting");
+      if (gr) {
+        const hr = new Date().getHours();
+        const gw = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
+        const nm = els.prefUserName.value.trim();
+        gr.textContent = `${gw}${nm ? `, ${nm}` : ""}`;
+      }
+    };
+  }
+}
+
+document.addEventListener("click", (e) => {
+  if (!els.settingsPopover || els.settingsPopover.classList.contains("hidden")) return;
+  if (els.settingsPopover.contains(e.target) || els.openSettingsBtn?.contains(e.target)) return;
+  closeSettings();
+});
+
+// Shortcuts Sheet
+if (els.openShortcutsBtn && els.shortcutsModal) {
+  els.openShortcutsBtn.onclick = () => {
+    closeSettings();
+    els.shortcutsModal.classList.remove("hidden");
+    requestAnimationFrame(() => els.shortcutsModal.classList.add("is-open"));
+  };
+}
+if (els.closeShortcutsBtn && els.shortcutsModal) {
+  els.closeShortcutsBtn.onclick = () => {
+    els.shortcutsModal.classList.remove("is-open");
+    els.shortcutsModal.classList.add("hidden");
+  };
+  els.shortcutsModal.onclick = (e) => { if (e.target === els.shortcutsModal) els.closeShortcutsBtn.click(); };
+}
+
+// Command Palette (Ctrl+K / Cmd+K)
+let _cmdItems = [];
+let _cmdActiveIdx = 0;
+
+function buildCmdCatalog() {
+  const items = [
+    { label: "New Conversation", tag: "Action", run: createConversation },
+    { label: "Go to Studio Chat", tag: "Page", run: () => showView("chat") },
+    { label: "Go to Video Studio", tag: "Page", run: () => showView("studio") },
+    { label: "Go to Connect Apps", tag: "Page", run: () => showView("apps") },
+    { label: "Go to Skills Library", tag: "Page", run: () => showView("skills") },
+    { label: "Go to Providers", tag: "Page", run: () => showView("providers") },
+    { label: "Go to Routing & Fallback", tag: "Page", run: () => showView("routing") },
+    { label: "Go to API & Integrations", tag: "Page", run: () => showView("api") },
+    { label: "Go to Media Gallery", tag: "Page", run: () => showView("gallery") },
+    { label: "1-Click Auto Setup", tag: "Action", run: () => els.openSetupBtn?.click() },
+    { label: "Toggle Sidebar Rail", tag: "Action", run: () => els.toggleSidebarBtn?.click() },
+    { label: "Theme: Graphite", tag: "Theme", run: () => applyThemeWithTransition("graphite") },
+    { label: "Theme: Midnight", tag: "Theme", run: () => applyThemeWithTransition("midnight") },
+    { label: "Theme: Light", tag: "Theme", run: () => applyThemeWithTransition("light") },
+    { label: "Motion: Full", tag: "Motion", run: () => window.FCCPrefs?.set("motion", "full") },
+    { label: "Motion: Reduced", tag: "Motion", run: () => window.FCCPrefs?.set("motion", "reduced") },
+    { label: "Motion: Off", tag: "Motion", run: () => window.FCCPrefs?.set("motion", "off") },
+  ];
+  state.conversations.slice(0, 8).forEach((c) => {
+    items.push({ label: c.title || "Untitled", tag: "Chat", run: () => { state.activeId = c.id; showView("chat"); renderSidebar(); renderChat(); } });
+  });
+  state.models.slice(0, 20).forEach((m) => {
+    items.push({ label: `Model: ${shortModelName(m.id)}`, tag: m.provider || "Model", run: () => { state.selectedModel = m.id; if (els.modelSelect) els.modelSelect.value = m.id; syncModelPickerUI(); showToast(`Model: ${shortModelName(m.id)}`); } });
+  });
+  return items;
+}
+
+function renderCmdList(query = "") {
+  if (!els.cmdList) return;
+  const q = query.trim().toLowerCase();
+  const catalog = buildCmdCatalog();
+  _cmdItems = catalog.filter((it) => !q || it.label.toLowerCase().includes(q) || it.tag.toLowerCase().includes(q));
+  _cmdActiveIdx = 0;
+  els.cmdList.innerHTML = "";
+  if (!_cmdItems.length) {
+    els.cmdList.innerHTML = `<div class="muted-hint" style="padding:12px;">No commands found.</div>`;
+    return;
+  }
+  _cmdItems.forEach((it, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "cmd-item" + (idx === 0 ? " is-active" : "");
+    btn.innerHTML = `<span>${escHtml(it.label)}</span><span class="cmd-item-tag">${escHtml(it.tag)}</span>`;
+    btn.onmouseenter = () => {
+      _cmdActiveIdx = idx;
+      els.cmdList.querySelectorAll(".cmd-item").forEach((el, j) => el.classList.toggle("is-active", j === idx));
+    };
+    btn.onclick = () => { closeCmdPalette(); it.run(); };
+    els.cmdList.appendChild(btn);
+  });
+}
+
+function openCmdPalette() {
+  if (!els.cmdModal) return;
+  closeSettings();
+  closeAllPickers();
+  els.cmdModal.classList.remove("hidden");
+  requestAnimationFrame(() => els.cmdModal.classList.add("is-open"));
+  if (els.cmdInput) { els.cmdInput.value = ""; els.cmdInput.focus(); }
+  renderCmdList("");
+}
+
+function closeCmdPalette() {
+  if (!els.cmdModal) return;
+  els.cmdModal.classList.remove("is-open");
+  els.cmdModal.classList.add("hidden");
+}
+
+if (els.openCmdBtn) els.openCmdBtn.onclick = openCmdPalette;
+if (els.cmdModal) {
+  els.cmdModal.onclick = (e) => { if (e.target === els.cmdModal) closeCmdPalette(); };
+}
+if (els.cmdInput) {
+  els.cmdInput.oninput = () => renderCmdList(els.cmdInput.value);
+  els.cmdInput.onkeydown = (e) => {
+    if (!_cmdItems.length) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      _cmdActiveIdx = (_cmdActiveIdx + 1) % _cmdItems.length;
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      _cmdActiveIdx = (_cmdActiveIdx - 1 + _cmdItems.length) % _cmdItems.length;
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const picked = _cmdItems[_cmdActiveIdx];
+      closeCmdPalette();
+      if (picked) picked.run();
+      return;
+    } else {
+      return;
+    }
+    const items = els.cmdList.querySelectorAll(".cmd-item");
+    items.forEach((el, j) => el.classList.toggle("is-active", j === _cmdActiveIdx));
+    items[_cmdActiveIdx]?.scrollIntoView({ block: "nearest" });
+  };
+}
+
+// Global keyboard shortcuts
+document.addEventListener("keydown", (e) => {
+  const isTyping = Boolean(e.target.closest?.("input,textarea,select,[contenteditable='true']"));
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    if (els.cmdModal && !els.cmdModal.classList.contains("hidden")) closeCmdPalette();
+    else openCmdPalette();
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
+    e.preventDefault();
+    els.toggleSidebarBtn?.click();
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "n") {
+    e.preventDefault();
+    createConversation();
+    return;
+  }
+  if (e.key === "?" && !isTyping && !e.ctrlKey && !e.metaKey) {
+    els.openShortcutsBtn?.click();
+  }
+});
+
+// Mobile Drawer Scrim
+function syncMobileScrim() {
+  if (!els.sidebarScrim) return;
+  const isMobile = window.innerWidth <= 780;
+  const isOpen = isMobile && !els.sidebar.classList.contains("collapsed");
+  els.sidebarScrim.classList.toggle("hidden", !isOpen);
+}
+if (window.innerWidth <= 780) els.sidebar.classList.add("collapsed");
+if (els.mobileMenuBtn) {
+  els.mobileMenuBtn.onclick = () => {
+    els.sidebar.classList.remove("collapsed");
+    syncMobileScrim();
+  };
+}
+if (els.sidebarScrim) {
+  els.sidebarScrim.onclick = () => {
+    els.sidebar.classList.add("collapsed");
+    syncMobileScrim();
+  };
+}
+const _origToggleClick = els.toggleSidebarBtn.onclick;
+els.toggleSidebarBtn.onclick = (e) => {
+  if (_origToggleClick) _origToggleClick.call(els.toggleSidebarBtn, e);
+  syncMobileScrim();
+};
+window.addEventListener("resize", syncMobileScrim, { passive: true });
+
+// Also mount #settingsPopover directly under <body> so NO stacking context can ever clip/occlude it
+if (els.settingsPopover && els.settingsPopover.parentElement !== document.body) {
+  document.body.appendChild(els.settingsPopover);
+}
+
 // Boot
+document.documentElement.setAttribute("data-route", "chat");
+syncEffortPickerUI();
+syncSettingsUI();
+syncMobileScrim();
+// Syntax-highlight API & Integrations static code snippets
+document.querySelectorAll(".code-block").forEach((pre) => {
+  pre.innerHTML = highlightCodeSafe(pre.textContent || "");
+});
+if (els.routeDefault) els.routeDefault.addEventListener("change", renderRoutingFlow);
+window.FCCSelect?.scan(document);
+requestAnimationFrame(() => { moveNavPill(els.navChatBtn); moveModePill(state.mode); });
+window.addEventListener("resize", () => {
+  const activeNav = els.sideNav?.querySelector(".nav-item.active");
+  if (activeNav) moveNavPill(activeNav);
+  moveModePill(state.mode);
+}, { passive: true });
 loadStatus();
 loadConversations();
